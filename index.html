@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Asisten Colab v1.2.1 — VS Code Lite</title>
+<title>Asisten Colab v1.3.0 — VS Code Lite</title>
 <style>
   :root{
     --bg:#131314; --surface:#1e1f20; --surface2:#2a2b2e; --border:#333538;
@@ -266,6 +266,38 @@
   .dlg-title{font-weight:800;font-size:15px;color:#fff;}
   .dlg-msg{font-size:13px;color:#d2d6dc;line-height:1.5;white-space:pre-wrap;word-break:break-word;}
   .dlg-acts{display:flex;justify-content:flex-end;gap:8px;margin-top:4px;}
+  /* Attachment Cards (Download + Replay) */
+  .att-card{display:flex;flex-direction:column;gap:5px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:7px 9px;max-width:240px;}
+  .att-card-top{display:flex;align-items:center;gap:7px;min-width:0;}
+  .att-card-name{font-size:12px;font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;}
+  .att-card-acts{display:flex;gap:5px;flex-wrap:wrap;}
+  .att-act-btn{background:var(--surface2);border:1px solid var(--border);color:var(--accent);border-radius:7px;padding:3px 7px;font-size:10.5px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:3px;}
+  .att-act-btn.replay{color:#b7f0cc;border-color:rgba(129,201,149,.35);background:rgba(129,201,149,.12);}
+
+  /* Voice Input Button */
+  .att-btn.mic-on{background:rgba(242,139,130,.24);color:var(--red);animation:pulse 1s infinite;border:1px solid rgba(242,139,130,.6);}
+  .voice-strip{display:none;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;margin-bottom:6px;background:rgba(242,139,130,.12);border:1px solid rgba(242,139,130,.35);border-radius:11px;font-size:12px;color:#fecaca;}
+  .voice-strip.show{display:flex;}
+
+  /* Input with Clear X button */
+  .in-clear-wrap{position:relative;display:flex;align-items:center;width:100%;}
+  .in-clear-wrap .m-in{padding-right:38px;}
+  .in-clear-btn{position:absolute;right:6px;width:26px;height:26px;border-radius:50%;border:none;background:var(--surface2);color:var(--muted);font-size:13px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+  .in-clear-btn:hover{color:#fff;background:#3a3d42;}
+
+  /* QR Scanner Viewfinder */
+  .qr-wrap{position:relative;width:100%;max-height:50dvh;background:#000;border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center;}
+  .qr-frame{position:absolute;width:210px;height:210px;border:2px solid var(--green);border-radius:16px;box-shadow:0 0 0 9999px rgba(0,0,0,.45);pointer-events:none;}
+
+  /* Real Terminal Log Styling */
+  .term-out{font-variant-ligatures:none;}
+  .term-line-cmd{color:#81c995;font-weight:700;}
+  .term-line-err{color:#f28b82;}
+  .term-line-sys{color:#fdd663;}
+  .term-line-ok{color:#7dd3fc;}
+  .tok-chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px;}
+  .tok-chip{background:#181a1e;border:1px solid var(--border);color:var(--accent);border-radius:7px;padding:3px 8px;font-size:11px;font-weight:700;cursor:pointer;}
+
 </style>
 </head>
 <body>
@@ -288,7 +320,7 @@
 <div id="permOverlay" class="overlay">
   <div class="perm-box">
     <div style="text-align:center;">
-      <span class="ver-pill">Asisten Colab • v1.2.1 VS Code Lite</span>
+      <span class="ver-pill">Asisten Colab • v1.3.0 VS Code Lite</span>
       <h2 style="margin:4px 0 6px;font-size:20px;">🛡️ Izin Kamera &amp; Latar Belakang</h2>
       <div class="muted" style="font-size:12.5px;line-height:1.5;">Aktifkan izin di bawah agar kamera langsung berfungsi dan aplikasi tetap berjalan stabil di latar belakang.</div>
     </div>
@@ -325,13 +357,7 @@
   </div>
 </div>
 
-<!-- Exit Screen -->
-<div id="exitScreen" class="overlay">
-  <div style="font-size:44px;">🌙</div>
-  <h2 style="margin:0;">Asisten Colab Ditutup</h2>
-  <div class="muted" style="max-width:320px;font-size:13.5px;text-align:center;">Layar &amp; sinkronisasi dihentikan. Kamu bisa menutup aplikasi sekarang.</div>
-  <button class="btn-sm" onclick="resumeApp()">Buka Kembali</button>
-</div>
+
 
 <!-- Hidden Inputs for HP Internal Folder & All Files -->
 <input id="hpFolderInput" type="file" webkitdirectory multiple style="display:none">
@@ -340,7 +366,7 @@
 <div id="backdrop" class="backdrop" onclick="closeDrawer()"></div>
 <aside id="drawer" class="drawer">
   <div class="d-head">
-    <span>✨ Asisten Colab <small class="muted" style="font-weight:600;">v1.2.1</small></span>
+    <span>✨ Asisten Colab <small class="muted" style="font-weight:600;">v1.3.0</small></span>
     <button class="sess-del" onclick="closeDrawer()">✕</button>
   </div>
   <div class="d-body">
@@ -402,7 +428,7 @@
   </div>
   <div class="d-foot">
     <button class="btn-sm btn-sec" style="flex:1;" onclick="reloadServer();closeDrawer()">🔄 Reload Server</button>
-    <button class="btn-sm btn-red" style="flex:1;" onclick="exitApp()">🚪 Exit</button>
+    <button class="btn-sm btn-green" style="flex:1;" onclick="refreshAppFromHost()">⚡ Refresh App</button>
   </div>
 </aside>
 
@@ -478,14 +504,20 @@
       <button id="bWeb" class="pill" onclick="toggleWeb()">🌐 Web: OFF</button>
       <button class="pill" onclick="openTokenModal()" id="bTokPill">📊 0 tok</button>
     </div>
+    <div id="voiceStrip" class="voice-strip">
+      <span id="voiceStripTxt">🎙️ Mendengarkan suara (ID)...</span>
+      <button class="btn-sm btn-red btn-xs" onclick="stopVoiceInput()">■ Selesai</button>
+    </div>
     <div id="pendingBar" class="pending"></div>
     <div class="input-box">
       <!-- ALL FILES SUPPORTED (no accept filter!) -->
       <input id="fileInput" type="file" multiple style="display:none">
       <input id="camFileInput" type="file" accept="image/*" capture="environment" style="display:none">
+      <input id="qrImgInput" type="file" accept="image/*" style="display:none">
       <button class="att-btn" onclick="document.getElementById('fileInput').click()" title="Upload Semua Jenis File (zip, apk, so, mp4, dll)">📎</button>
       <button class="att-btn" onclick="openCameraModal()" title="Ambil Foto Kamera">📷</button>
-      <textarea id="prompt" rows="1" placeholder="Tanya AI, kirim file apapun (zip/apk/so/mp4)..."></textarea>
+      <button id="btnMic" class="att-btn" onclick="toggleVoiceInput()" title="Input Suara (seperti Gemini)">🎤</button>
+      <textarea id="prompt" rows="1" placeholder="Tanya AI, bicara lewat mic, atau kirim file apapun..."></textarea>
       <button id="btnSend" class="send-btn" onclick="sendMsg()" title="Kirim">➤</button>
       <button id="btnStop" class="stop-btn" onclick="stopJob()" title="Hentikan">■</button>
     </div>
@@ -563,10 +595,21 @@ let localSessions = loadJSON("colab_ai_local_sessions", {});
 let termHistory = loadJSON("colab_ai_term_hist", []);
 let termHistIdx = termHistory.length;
 let termCwd = "/content/workspace";
-let termLogs = "=== Colab Interactive Terminal (Termux Mode) ===\nKetik perintah Linux atau pasang skill CLI (auto-deteksi aktif).\n";
+let termEntries = [
+  {cls: "term-line-sys", text: "=== Colab Interactive Terminal (Termux Sync Mode) ==="},
+  {cls: "term-line-ok", text: "Keyboard HP sinkron dengan tombol CTRL/panah & log tampil real-time."}
+];
 let ctrlSticky = false;
+let termHoldTimer = null;
+let termHoldInterval = null;
 let camStream = null;
 let camFacing = "environment";
+let qrScanTimer = null;
+let voiceRec = null;
+let voiceActive = false;
+let voiceBaseText = "";
+let skillsAutoScannedOnce = false;
+const APP_REFRESH_URL = "https://andikka0001.github.io/ai-agent/";
 
 // ==================== INTERNAL HP WORKSPACE (VS CODE LITE STATE) ====================
 const hpWorkspace = {
@@ -617,6 +660,12 @@ hpFolderInput.addEventListener("change", () => {
 hpFilesInput.addEventListener("change", () => {
   if (hpFilesInput.files && hpFilesInput.files.length) { mountVirtualFiles(Array.from(hpFilesInput.files), false); hpFilesInput.value = ""; }
 });
+const qrImgInput = document.getElementById("qrImgInput");
+if (qrImgInput) {
+  qrImgInput.addEventListener("change", () => {
+    if (qrImgInput.files && qrImgInput.files[0]) { scanQrFromImageFile(qrImgInput.files[0]); qrImgInput.value = ""; }
+  });
+}
 
 // Drag & Drop ANY file onto chat area
 chatAreaEl.addEventListener("dragover", (e) => { e.preventDefault(); chatAreaEl.classList.add("drag-over"); });
@@ -1445,6 +1494,7 @@ function openBgTasksModal(){
 
 // ==================== CAMERA MODAL ====================
 function stopCamStream(){
+  if (qrScanTimer) { clearInterval(qrScanTimer); qrScanTimer = null; }
   if (camStream) { try { camStream.getTracks().forEach(t => t.stop()); } catch(e){} camStream = null; }
 }
 async function openCameraModal(){
@@ -1516,33 +1566,89 @@ async function reloadServer(){
   toast(serverOnline ? "✅ Server Colab tersambung segar" : "⚠️ Server Colab belum merespons");
 }
 
-async function exitApp(){
-  const ok = await uiConfirm("Keluar dan hentikan sinkronisasi Asisten Colab?", "Keluar Aplikasi", true);
-  if (!ok) return;
+async function refreshAppFromHost(){
   closeDrawer();
-  if (pollingTimer) { clearInterval(pollingTimer); pollingTimer = null; }
-  if (wakeLockObj) { try { wakeLockObj.release(); } catch(e){} wakeLockObj = null; }
-  Object.values(activeExtJobs).forEach(j => { try { j.abortCtrl.abort(); } catch(e){} });
-  document.getElementById("exitScreen").classList.add("show");
-  try { window.close(); } catch(e){}
-  try { if (window.Android && window.Android.exit) window.Android.exit(); } catch(e){}
+  toast("⚡ Memuat ulang versi terbaru dari GitHub Pages...");
+  try {
+    if ("caches" in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k)));
+    }
+  } catch(e){}
+  const target = APP_REFRESH_URL + "?v=" + Date.now();
+  try { window.location.replace(target); }
+  catch (e) { window.location.href = target; }
 }
-function resumeApp(){
-  document.getElementById("exitScreen").classList.remove("show");
-  if (wakeEnabled) acquireWakeLock(true);
-  startPolling();
-  if (API_BASE) syncState(true); else renderAllLocal();
+
+// ==================== VOICE INPUT (GEMINI-STYLE MIC) ====================
+function toggleVoiceInput(){
+  if (voiceActive) { stopVoiceInput(); return; }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    toast("⚠️ Browser/WebView ini belum mendukung input suara langsung.");
+    return;
+  }
+  try {
+    voiceRec = new SR();
+    voiceRec.lang = "id-ID";
+    voiceRec.interimResults = true;
+    voiceRec.continuous = true;
+    voiceBaseText = promptEl.value ? (promptEl.value.trim() + " ") : "";
+    voiceActive = true;
+    document.getElementById("btnMic").classList.add("mic-on");
+    document.getElementById("voiceStrip").classList.add("show");
+    document.getElementById("voiceStripTxt").textContent = "🎙️ Mendengarkan suara (Bahasa Indonesia)...";
+
+    voiceRec.onresult = (ev) => {
+      let finalStr = "", interimStr = "";
+      for (let i = 0; i < ev.results.length; i++) {
+        const res = ev.results[i];
+        if (res.isFinal) finalStr += res[0].transcript + " ";
+        else interimStr += res[0].transcript;
+      }
+      promptEl.value = (voiceBaseText + finalStr + interimStr).trimStart();
+      promptEl.style.height = "auto";
+      promptEl.style.height = Math.min(promptEl.scrollHeight, 130) + "px";
+      if (interimStr) document.getElementById("voiceStripTxt").textContent = "🎙️ " + interimStr.slice(0, 60);
+    };
+    voiceRec.onerror = (ev) => {
+      toast("⚠️ Suara: " + (ev.error || "gagal mendengar"));
+      stopVoiceInput();
+    };
+    voiceRec.onend = () => {
+      if (voiceActive) stopVoiceInput();
+    };
+    voiceRec.start();
+    toast("🎙️ Silakan bicara...");
+  } catch (e) {
+    toast("⚠️ Gagal membuka mikrofon: " + e.message);
+    stopVoiceInput();
+  }
+}
+
+function stopVoiceInput(){
+  voiceActive = false;
+  if (voiceRec) { try { voiceRec.stop(); } catch(e){} voiceRec = null; }
+  const btn = document.getElementById("btnMic");
+  if (btn) btn.classList.remove("mic-on");
+  const st = document.getElementById("voiceStrip");
+  if (st) st.classList.remove("show");
+  promptEl.focus();
 }
 
 // ==================== SERVER COLAB MODAL ====================
 function openServerModal(){
   const curFull = API_BASE ? (API_BASE + (TOKEN ? "/?t=" + TOKEN : "")) : "";
   const h =
-    '<div class="muted" style="font-size:13px;line-height:1.5;">Tempel link Cloudflare dari Colab (mis. <code>https://xxxx.trycloudflare.com/?t=colab123</code>). PIN otomatis terdeteksi.</div>' +
-    '<input id="srvUrlIn" class="m-in" type="url" autocomplete="off" spellcheck="false" placeholder="Tekan tahan lalu Tempel link Colab..." value="' + esc(curFull) + '">' +
+    '<div class="muted" style="font-size:13px;line-height:1.5;">Tempel link Cloudflare dari Colab atau scan langsung lewat QR Code. PIN otomatis terdeteksi.</div>' +
+    '<div class="in-clear-wrap">' +
+    '<input id="srvUrlIn" class="m-in" type="url" autocomplete="off" spellcheck="false" placeholder="https://xxxx.trycloudflare.com/?t=colab123" value="' + esc(curFull) + '">' +
+    '<button class="in-clear-btn" onclick="clearServerUrlInput()" title="Hapus teks URL (tanpa memutus)">✕</button>' +
+    '</div>' +
     '<input id="srvTokIn" class="m-in" placeholder="PIN Akses (default: colab123)" value="' + esc(TOKEN) + '">' +
     '<div id="srvStatus" style="font-size:12.5px;min-height:18px;" class="muted"></div>' +
-    '<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">' +
+    '<div style="display:flex;gap:7px;justify-content:flex-end;flex-wrap:wrap;">' +
+    '<button class="btn-sm btn-green" onclick="openQrScannerModal()">📷 Scan QR</button>' +
     '<button class="btn-sm btn-sec" onclick="smartPasteUrl()">📋 Tempel</button>' +
     '<button class="btn-sm btn-red" onclick="disconnectServer()">Putus</button>' +
     '<button class="btn-sm" onclick="saveServerUrl()">Sambungkan</button></div>';
@@ -1550,6 +1656,86 @@ function openServerModal(){
   const inp = document.getElementById("srvUrlIn");
   inp.addEventListener("paste", () => setTimeout(autoExtractPinFromInput, 60));
   inp.addEventListener("input", autoExtractPinFromInput);
+}
+
+function clearServerUrlInput(){
+  const inp = document.getElementById("srvUrlIn");
+  if (!inp) return;
+  inp.value = "";
+  inp.focus();
+  const st = document.getElementById("srvStatus");
+  if (st) st.textContent = "Kotak link dikosongkan — tempel link baru atau Scan QR.";
+}
+
+async function openQrScannerModal(){
+  const h =
+    '<div class="qr-wrap"><video id="qrVid" class="cam-video" autoplay playsinline muted></video><div class="qr-frame"></div></div>' +
+    '<div id="qrStatus" class="muted" style="font-size:12.5px;text-align:center;">Membuka kamera belakang untuk scan QR URL Colab...</div>' +
+    '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">' +
+    '<button class="btn-sm btn-sec" onclick="document.getElementById(\'qrImgInput\').click()">🖼️ Pilih Gambar QR</button>' +
+    '<button class="btn-sm btn-sec" onclick="openServerModal()">← Kembali</button></div>';
+  openModal("📷 Scan QR Link Colab", h);
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    document.getElementById("qrStatus").innerHTML = '<span style="color:var(--amber);">Kamera tidak tersedia. Pilih gambar QR dari galeri.</span>';
+    return;
+  }
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({video: {facingMode: "environment"}, audio: false});
+    const vid = document.getElementById("qrVid");
+    if (vid) vid.srcObject = camStream;
+
+    if (!("BarcodeDetector" in window)) {
+      document.getElementById("qrStatus").innerHTML = '<span style="color:var(--amber);">Browser belum mendukung scan QR real-time otomatis. Kamu bisa pilih <b>🖼️ Pilih Gambar QR</b> atau tempel link manual.</span>';
+      return;
+    }
+    const detector = new BarcodeDetector({formats: ["qr_code"]});
+    document.getElementById("qrStatus").textContent = "Arahkan kotak hijau ke QR Code URL Colab...";
+    qrScanTimer = setInterval(async () => {
+      if (!vid || vid.readyState < 2) return;
+      try {
+        const codes = await detector.detect(vid);
+        if (codes && codes.length && codes[0].rawValue) {
+          handleScannedQrValue(codes[0].rawValue);
+        }
+      } catch(e){}
+    }, 250);
+  } catch (e) {
+    const st = document.getElementById("qrStatus");
+    if (st) st.innerHTML = '<span style="color:var(--red);">❌ Gagal buka kamera: ' + esc(e.message) + '</span>';
+  }
+}
+
+async function scanQrFromImageFile(file){
+  if (!("BarcodeDetector" in window)) {
+    toast("⚠️ Scan QR gambar butuh Chrome/WebView modern (BarcodeDetector).");
+    return;
+  }
+  try {
+    const bmp = await createImageBitmap(file);
+    const detector = new BarcodeDetector({formats: ["qr_code"]});
+    const codes = await detector.detect(bmp);
+    if (codes && codes.length && codes[0].rawValue) {
+      handleScannedQrValue(codes[0].rawValue);
+    } else {
+      toast("⚠️ Tidak ada QR Code terdeteksi di gambar tersebut.");
+    }
+  } catch (e) {
+    toast("⚠️ Gagal membaca gambar QR: " + e.message);
+  }
+}
+
+function handleScannedQrValue(rawVal){
+  stopCamStream();
+  const val = String(rawVal || "").trim();
+  toast("✅ QR terbaca!");
+  openServerModal();
+  const inp = document.getElementById("srvUrlIn");
+  if (inp) {
+    inp.value = val;
+    autoExtractPinFromInput();
+    saveServerUrl();
+  }
 }
 function autoExtractPinFromInput(){
   const inp = document.getElementById("srvUrlIn"), tokIn = document.getElementById("srvTokIn");
@@ -2043,7 +2229,7 @@ echo "✅ Skill apk-binary-helper terpasang!"`
   }
 };
 
-function openSkillsModal(lastTermOut=""){
+function openSkillsModal(lastTermOut="", skipAutoScan=false){
   const list = getActiveSkillsList();
   let h =
     '<div class="m-row" style="flex-direction:column;align-items:stretch;gap:8px;border-color:#3a2f57;background:#181523;">' +
@@ -2074,6 +2260,13 @@ function openSkillsModal(lastTermOut=""){
        '<textarea id="skBody" class="m-ta" placeholder="Instruksi skill atau URL raw.githubusercontent.com/... (.md)"></textarea>' +
        '<button class="btn-sm" onclick="addSkill()">Simpan Skill</button></div>';
   openModal("🧩 Skills AI (Claude Code & Cline)", h, true);
+  if (serverOnline && !skipAutoScan) {
+    scanColabSkills(true).then(added => {
+      if (added > 0 && document.getElementById("modal").classList.contains("open")) {
+        openSkillsModal(lastTermOut, true);
+      }
+    });
+  }
 }
 
 async function installPresetSkillCli(key){
@@ -2109,7 +2302,7 @@ async function runSkillCliInstall(){
     const out = (r.output || "(Selesai tanpa output)").trim();
     const added = await scanColabSkills(true);
     toast(added > 0 ? ("🧩 " + added + " skill baru otomatis terdeteksi!") : "✅ Perintah selesai dijalankan");
-    openSkillsModal(out);
+    openSkillsModal(out, true);
   } catch (e) {
     toast("⚠️ Error Terminal: " + e.message);
     if (btn) { btn.disabled = false; btn.textContent = "▶ Pasang"; }
@@ -2118,51 +2311,73 @@ async function runSkillCliInstall(){
 
 async function scanColabSkills(silent=false){
   if (!serverOnline) { if (!silent) toast("⚠️ Hubungkan Server Colab dulu."); return 0; }
+  const safeCwd = String(termCwd || "/content/workspace").replace(/"/g, "");
   const pyScan = `python3 - << 'EOF'
 import os, re, json
 from pathlib import Path
 
-roots = [
-    Path("/content/workspace/.claude/skills"),
-    Path("/content/workspace/.agents/skills"),
-    Path("/content/workspace/skills"),
-    Path("/content/workspace/.ai-skills"),
-    Path("/content/workspace/.clinerules"),
-    Path(os.path.expanduser("~/.claude/skills")),
-    Path(os.path.expanduser("~/.agents/skills")),
-    Path(os.path.expanduser("~/.opencode/skills")),
+home = Path(os.path.expanduser("~"))
+bases = [
+    Path("${safeCwd}"),
+    Path("/content/workspace"),
+    Path("/content/repos"),
+    Path("/content"),
+    home / ".claude",
+    home / ".agents",
+    home / ".opencode",
+    home / ".config",
 ]
+cand_files = []
+seen_paths = set()
+skip_dirs = {".git", "node_modules", "__pycache__", ".venv", "venv", "uploads", ".ai_data"}
+
+for base in bases:
+    if not base.exists(): continue
+    for root, dirs, files in os.walk(str(base)):
+        rel_depth = len(Path(root).relative_to(base).parts)
+        if rel_depth > 5:
+            dirs[:] = []
+            continue
+        dirs[:] = [d for d in dirs if d not in skip_dirs]
+        rlow = root.lower()
+        in_skill_dir = any(k in rlow for k in ("skills", ".claude", ".agents", ".ai-skills", ".clinerules", "opencode"))
+        for fn in files:
+            fl = fn.lower()
+            if fl == "skill.md" or (in_skill_dir and fl.endswith(".md") and fl != "readme.md" and fl != "agents.md"):
+                fp = str(Path(root) / fn)
+                if fp not in seen_paths:
+                    seen_paths.add(fp)
+                    cand_files.append(Path(fp))
+
 found = []
-seen = set()
+seen_ids = set()
 
 def parse_md(p):
     try: txt = p.read_text(encoding="utf-8", errors="ignore").strip()
     except Exception: return None
     if not txt: return None
     name = p.parent.name if p.name.upper() == "SKILL.MD" else p.stem
+    if name.startswith("skill-"): name = name[6:]
     desc = ""
     body = txt
-    m = re.match(r"^---\\s*\\n([\\s\\S]*?)\\n---\\s*\\n([\\s\\S]*)$", txt)
+    m = re.match(r"^---\s*\n([\s\S]*?)\n---\s*\n([\s\S]*)$", txt)
     if m:
         fm, body = m.group(1), m.group(2).strip()
-        nm = re.search(r"^name:\\s*(.+)$", fm, re.M)
-        dm = re.search(r"^description:\\s*(.+)$", fm, re.M)
+        nm = re.search(r"^name:\s*(.+)$", fm, re.M)
+        dm = re.search(r"^description:\s*(.+)$", fm, re.M)
         if nm: name = nm.group(1).strip().strip('"\'')
         if dm: desc = dm.group(1).strip().strip('"\'')
     else:
-        h1 = re.search(r"^#\\s+(.+)$", txt, re.M)
+        h1 = re.search(r"^#\s+(.+)$", txt, re.M)
         if h1: name = h1.group(1).strip()
     sid = "cli-" + re.sub(r"[^a-z0-9_-]+", "-", name.lower()).strip("-")[:32]
-    if not sid or sid in seen: return None
-    seen.add(sid)
-    return {"id": sid, "name": name[:60], "desc": (desc or f"Auto-detected: {p}")[:120], "content": body[:6000], "enabled": True, "auto_detected": True}
+    if not sid or sid == "cli-" or sid in seen_ids: return None
+    seen_ids.add(sid)
+    return {"id": sid, "name": name[:60], "desc": (desc or f"Terdeteksi: {p}")[:120], "content": body[:6000], "enabled": True, "auto_detected": True}
 
-for r in roots:
-    if not r.exists(): continue
-    for p in sorted(r.rglob("*.md")):
-        if p.name.startswith("skill-"): continue
-        item = parse_md(p)
-        if item: found.append(item)
+for p in sorted(cand_files):
+    item = parse_md(p)
+    if item: found.append(item)
 
 print("__SKILLS_JSON__" + json.dumps(found, ensure_ascii=False) + "__SKILLS_END__")
 EOF`;
@@ -2172,13 +2387,16 @@ EOF`;
     const m = (r.output || "").match(/__SKILLS_JSON__([\s\S]*?)__SKILLS_END__/);
     if (!m) return 0;
     const detected = JSON.parse(m[1]) || [];
-    const curList = getActiveSkillsList();
+    const curList = getActiveSkillsList().slice();
     const curIds = new Set(curList.map(s => s.id));
+    const curNames = new Set(curList.map(s => String(s.name || "").toLowerCase().trim()));
     let added = 0;
     for (const sk of detected) {
-      if (!curIds.has(sk.id)) {
+      const nlow = String(sk.name || "").toLowerCase().trim();
+      if (!curIds.has(sk.id) && !curNames.has(nlow)) {
         curList.push(sk);
         curIds.add(sk.id);
+        curNames.add(nlow);
         added++;
         try { await api("/api/skills", {method:"POST", body:JSON.stringify({action:"add", skill: sk})}); } catch(e){}
       }
@@ -2189,8 +2407,8 @@ EOF`;
       if (cachedState) cachedState.skills = localSkills;
     }
     if (!silent) {
-      toast(added > 0 ? ("🧩 " + added + " skill baru ditemukan!") : "✅ Pemindaian selesai (semua skill sudah terdaftar)");
-      openSkillsModal();
+      toast(added > 0 ? ("🧩 " + added + " skill baru ditemukan!") : "✅ Pemindaian selesai (" + curList.length + " skill terdaftar)");
+      openSkillsModal("", true);
     }
     return added;
   } catch (e) {
@@ -2243,83 +2461,218 @@ function getCurrentSessionObj(){
     allTotal: all, sessions: Object.values(localSessions).map(x => ({id:x.id, title:x.title, total_tokens:(x.tokens&&x.tokens.total)||0}))
   };
 }
+function setTokField(id, val){
+  const el = document.getElementById(id);
+  if (el) el.value = val;
+}
 function openTokenModal(){
-  const info = getCurrentSessionObj(), t = info.tokens, st = info.settings, lim = st.session_token_limit || 0;
+  const info = getCurrentSessionObj(), t = info.tokens, st = info.settings, lim = st.session_token_limit || 0, maxOut = st.max_output_tokens || 0;
   const pct = lim > 0 ? Math.min(100, Math.round((t.total / lim) * 100)) : 0;
   let h = '<div class="hw-card"><div class="hw-top"><span class="hw-chip">SESI AKTIF</span><b>' + t.total.toLocaleString("id-ID") + (lim ? ' / ' + lim.toLocaleString("id-ID") : '') + ' tok</b></div>' +
     (lim ? '<div class="hw-bar"><div class="hw-fill b" style="width:' + pct + '%"></div></div>' : '') +
     '<div class="hw-meta"><span>In: <b>' + t.prompt.toLocaleString("id-ID") + '</b></span><span>Out: <b>' + t.completion.toLocaleString("id-ID") + '</b></span><span>Total: <b>' + info.allTotal.toLocaleString("id-ID") + '</b></span></div></div>' +
-    '<div class="m-row" style="flex-direction:column;align-items:stretch;gap:8px;"><div style="font-weight:700;font-size:13px;">⚙️ Limit Token Chat Ini</div>' +
-    '<label class="m-lbl">Maksimal Output per Jawaban:</label><select id="limOutSel" class="m-sel">' + [512,1024,2048,4096,8192,16384].map(v => '<option value="' + v + '"' + (st.max_output_tokens==v?' selected':'') + '>' + v.toLocaleString("id-ID") + ' token</option>').join("") + '</select>' +
-    '<label class="m-lbl">Batas Konteks Sesi (0 = Tanpa Batas):</label><input id="limSessIn" class="m-in" type="number" min="0" step="1024" value="' + lim + '">' +
-    '<button class="btn-sm" onclick="saveTokenLimits()">Simpan Limit</button></div>';
+    '<div class="m-row" style="flex-direction:column;align-items:stretch;gap:9px;"><div style="font-weight:700;font-size:13px;">⚙️ Custom Limit Output &amp; Token Sesi</div>' +
+    '<div><label class="m-lbl">Maksimal Output per Jawaban (bebas isi angka, 0 = Tanpa Batas):</label>' +
+    '<input id="limOutIn" class="m-in" type="number" min="0" step="128" placeholder="Misal: 4096, 16384, 32768, atau 0" value="' + maxOut + '">' +
+    '<div class="tok-chips">' +
+    '<button class="tok-chip" onclick="setTokField(\'limOutIn\', 4096)">4.096</button>' +
+    '<button class="tok-chip" onclick="setTokField(\'limOutIn\', 8192)">8.192</button>' +
+    '<button class="tok-chip" onclick="setTokField(\'limOutIn\', 16384)">16.384</button>' +
+    '<button class="tok-chip" onclick="setTokField(\'limOutIn\', 32768)">32.768</button>' +
+    '<button class="tok-chip" onclick="setTokField(\'limOutIn\', 0)">∞ Tanpa Batas</button>' +
+    '</div></div>' +
+    '<div><label class="m-lbl">Batas Konteks Token Sesi (bebas isi angka, 0 = Tanpa Batas):</label>' +
+    '<input id="limSessIn" class="m-in" type="number" min="0" step="512" placeholder="Misal: 32000, 65536, 128000, atau 0" value="' + lim + '">' +
+    '<div class="tok-chips">' +
+    '<button class="tok-chip" onclick="setTokField(\'limSessIn\', 16384)">16k</button>' +
+    '<button class="tok-chip" onclick="setTokField(\'limSessIn\', 32768)">32k</button>' +
+    '<button class="tok-chip" onclick="setTokField(\'limSessIn\', 65536)">64k</button>' +
+    '<button class="tok-chip" onclick="setTokField(\'limSessIn\', 128000)">128k</button>' +
+    '<button class="tok-chip" onclick="setTokField(\'limSessIn\', 0)">∞ Tanpa Batas</button>' +
+    '</div></div>' +
+    '<button class="btn-sm" onclick="saveTokenLimits()">Simpan Custom Limit</button></div>';
   h += '<div class="d-sec">Token per Sesi</div>' + (info.sessions || []).slice(0, 12).map(s => '<div class="m-row"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">💬 ' + esc(s.title) + '</span><b>' + Number(s.total_tokens||0).toLocaleString("id-ID") + ' tok</b></div>').join("");
-  openModal("📊 Token Usage & Limit", h);
+  openModal("📊 Custom Token & Limit", h);
 }
 async function saveTokenLimits(){
-  const maxOut = parseInt(document.getElementById("limOutSel").value || "4096", 10), sessLim = Math.max(0, parseInt(document.getElementById("limSessIn").value || "0", 10));
+  const rawOut = parseInt(document.getElementById("limOutIn").value || "0", 10);
+  const maxOut = isNaN(rawOut) || rawOut < 0 ? 0 : rawOut;
+  const rawSess = parseInt(document.getElementById("limSessIn").value || "0", 10);
+  const sessLim = isNaN(rawSess) || rawSess < 0 ? 0 : rawSess;
   if (localSessions[currentSid]) { localSessions[currentSid].max_output_tokens = maxOut; localSessions[currentSid].session_token_limit = sessLim; saveJSON("colab_ai_local_sessions", localSessions); }
-  if (serverOnline) { try { await api("/api/sessions/settings", {method:"POST", body:JSON.stringify({session_id:currentSid, max_output_tokens:maxOut, session_token_limit:sessLim})}); await syncState(false); } catch(e){} }
-  toast("✅ Limit token tersimpan"); closeModal();
+  if (serverOnline) { try { await api("/api/sessions/settings", {method:"POST", body:JSON.stringify({session_id:currentSid, max_output_tokens:maxOut || 32768, session_token_limit:sessLim})}); await syncState(false); } catch(e){} }
+  toast("✅ Custom limit tersimpan (Out: " + (maxOut ? maxOut.toLocaleString("id-ID") : "∞") + ", Sesi: " + (sessLim ? sessLim.toLocaleString("id-ID") : "∞") + ")");
+  closeModal();
 }
 
-// ==================== TERMUX TERMINAL (WITH AUTO SKILL DETECT) ====================
+// ==================== TERMUX TERMINAL (SYNCED KEYBOARD + REAL-TIME LOGS) ====================
+function renderTermOut(){
+  const out = document.getElementById("termOut");
+  if (!out) return;
+  out.innerHTML = termEntries.map(e => '<div class="' + (e.cls || '') + '">' + esc(e.text) + '</div>').join("");
+  requestAnimationFrame(() => { out.scrollTop = out.scrollHeight; });
+}
+function pushTermLog(text, cls=""){
+  const lines = String(text || "").split("\n");
+  for (const ln of lines) {
+    let c = cls;
+    if (!c) {
+      if (/^(error|err:|fatal:|traceback|✗|❌|\[err\])/i.test(ln.trim())) c = "term-line-err";
+      else if (/^(✅|ok|success|\[auto-detect\])/i.test(ln.trim())) c = "term-line-ok";
+    }
+    termEntries.push({cls: c, text: ln});
+  }
+  if (termEntries.length > 400) termEntries = termEntries.slice(-320);
+  renderTermOut();
+}
+function copyTermLogs(btn){
+  copyText(termEntries.map(e => e.text).join("\n"), btn, "📋 Log terminal disalin");
+}
+function startHoldKey(k, ev){
+  if (ev) ev.preventDefault();
+  tKey(k);
+  stopHoldKey();
+  termHoldTimer = setTimeout(() => {
+    termHoldInterval = setInterval(() => tKey(k), 95);
+  }, 360);
+}
+function stopHoldKey(){
+  if (termHoldTimer) { clearTimeout(termHoldTimer); termHoldTimer = null; }
+  if (termHoldInterval) { clearInterval(termHoldInterval); termHoldInterval = null; }
+}
 function openTerminalModal(){
   if (!serverOnline) { toast("⚠️ Hubungkan Server Colab untuk Terminal."); openServerModal(); return; }
   const h =
-    '<div class="term-wrap"><div id="termCwd" class="term-cwd">📂 ' + esc(termCwd) + '</div>' +
-    '<pre id="termOut" class="term-out">' + esc(termLogs) + '</pre>' +
+    '<div class="term-wrap">' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
+    '<div id="termCwd" class="term-cwd">root@colab:' + esc(termCwd) + '$</div>' +
+    '<button class="btn-sm btn-sec btn-xs" onclick="copyTermLogs(this)">📋 Salin Log</button></div>' +
+    '<div id="termOut" class="term-out"></div>' +
     '<div class="tkeys">' +
-    '<button class="tkey" onclick="tKey(\'ESC\')">ESC</button><button class="tkey" onclick="tKey(\'TAB\')">TAB</button>' +
-    '<button id="tkCtrl" class="tkey" onclick="tKey(\'CTRL\')">CTRL</button>' +
-    '<button class="tkey" onclick="tKey(\'UP\')">↑</button><button class="tkey" onclick="tKey(\'DOWN\')">↓</button>' +
-    '<button class="tkey" onclick="tKey(\'LEFT\')">←</button><button class="tkey" onclick="tKey(\'RIGHT\')">→</button>' +
-    '<button class="tkey" onclick="tKey(\'|\')">|</button><button class="tkey" onclick="tKey(\'/\')">/</button>' +
-    '<button class="tkey" onclick="tKey(\'~\')">~</button><button class="tkey" onclick="tKey(\'-\')">-</button>' +
-    '<button class="tkey" onclick="tKey(\' && \')">&amp;&amp;</button>' +
-    '<button class="tkey danger" onclick="killTermProc()">Ctrl+C</button><button class="tkey" onclick="clearTerm()">Clear</button></div>' +
+    '<button class="tkey" onpointerdown="event.preventDefault();tKey(\'ESC\')">ESC</button>' +
+    '<button class="tkey" onpointerdown="event.preventDefault();tKey(\'TAB\')">TAB</button>' +
+    '<button id="tkCtrl" class="tkey" onpointerdown="event.preventDefault();tKey(\'CTRL\')">CTRL</button>' +
+    '<button class="tkey" onpointerdown="startHoldKey(\'UP\',event)" onpointerup="stopHoldKey()" onpointerleave="stopHoldKey()" onpointercancel="stopHoldKey()">↑</button>' +
+    '<button class="tkey" onpointerdown="startHoldKey(\'DOWN\',event)" onpointerup="stopHoldKey()" onpointerleave="stopHoldKey()" onpointercancel="stopHoldKey()">↓</button>' +
+    '<button class="tkey" onpointerdown="startHoldKey(\'LEFT\',event)" onpointerup="stopHoldKey()" onpointerleave="stopHoldKey()" onpointercancel="stopHoldKey()">←</button>' +
+    '<button class="tkey" onpointerdown="startHoldKey(\'RIGHT\',event)" onpointerup="stopHoldKey()" onpointerleave="stopHoldKey()" onpointercancel="stopHoldKey()">→</button>' +
+    '<button class="tkey" onpointerdown="event.preventDefault();tKey(\'|\')">|</button>' +
+    '<button class="tkey" onpointerdown="event.preventDefault();tKey(\'/\')">/</button>' +
+    '<button class="tkey" onpointerdown="event.preventDefault();tKey(\'~\')">~</button>' +
+    '<button class="tkey" onpointerdown="event.preventDefault();tKey(\'-\')">-</button>' +
+    '<button class="tkey" onpointerdown="event.preventDefault();tKey(\' && \')">&amp;&amp;</button>' +
+    '<button class="tkey danger" onpointerdown="event.preventDefault();killTermProc()">Ctrl+C</button>' +
+    '<button class="tkey" onpointerdown="event.preventDefault();clearTerm()">Clear</button></div>' +
     '<div class="term-bar"><input id="termIn" class="term-in" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="ls -la, npx skills add ..., git status...">' +
     '<button id="termRunBtn" class="btn-sm" onclick="runTermCmd()">Run</button></div></div>';
   openModal("💻 Terminal Colab", h, true);
-  const out = document.getElementById("termOut"); out.scrollTop = out.scrollHeight;
-  const inp = document.getElementById("termIn"); inp.focus();
-  inp.addEventListener("keydown", (e) => { if (e.key==="Enter") { e.preventDefault(); runTermCmd(); } else if (e.key==="ArrowUp") { e.preventDefault(); tKey("UP"); } else if (e.key==="ArrowDown") { e.preventDefault(); tKey("DOWN"); } });
+  renderTermOut();
+  const inp = document.getElementById("termIn");
+  inp.focus();
+
+  // Sync mobile soft-keyboard & hardware keyboard with CTRL sticky key!
+  inp.addEventListener("beforeinput", (e) => {
+    if (!ctrlSticky || !e.data) return;
+    e.preventDefault();
+    const ch = e.data.slice(-1).toLowerCase();
+    handleCtrlCombo(ch);
+  });
+  inp.addEventListener("keydown", (e) => {
+    if (e.ctrlKey && e.key.length === 1) {
+      e.preventDefault();
+      handleCtrlCombo(e.key.toLowerCase());
+      return;
+    }
+    if (ctrlSticky && e.key.length === 1) {
+      e.preventDefault();
+      handleCtrlCombo(e.key.toLowerCase());
+      return;
+    }
+    if (e.key === "Enter") { e.preventDefault(); runTermCmd(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); tKey("UP"); }
+    else if (e.key === "ArrowDown") { e.preventDefault(); tKey("DOWN"); }
+  });
+}
+function handleCtrlCombo(ch){
+  ctrlSticky = false;
+  const btn = document.getElementById("tkCtrl");
+  if (btn) btn.classList.remove("active");
+  const inp = document.getElementById("termIn");
+  if (ch === "c") { killTermProc(); return; }
+  if (ch === "l") { clearTerm(); return; }
+  if (ch === "u" && inp) { inp.value = ""; return; }
+  if (ch === "a" && inp) { inp.setSelectionRange(0, 0); return; }
+  if (ch === "e" && inp) { inp.setSelectionRange(inp.value.length, inp.value.length); return; }
+  toast("CTRL+" + ch.toUpperCase());
 }
 function tKey(k){
-  const inp = document.getElementById("termIn"); if (!inp) return; inp.focus();
-  if (k === "CTRL") { ctrlSticky = !ctrlSticky; document.getElementById("tkCtrl").classList.toggle("active", ctrlSticky); return; }
-  if (ctrlSticky) { ctrlSticky = false; document.getElementById("tkCtrl").classList.remove("active"); if (k.toLowerCase()==="c") { killTermProc(); return; } if (k.toLowerCase()==="l") { clearTerm(); return; } }
+  const inp = document.getElementById("termIn"); if (!inp) return;
+  inp.focus();
+  if (k === "CTRL") {
+    ctrlSticky = !ctrlSticky;
+    const el = document.getElementById("tkCtrl");
+    if (el) el.classList.toggle("active", ctrlSticky);
+    toast(ctrlSticky ? "CTRL aktif — ketik c / l / u / a / e di keyboard HP" : "CTRL dimatikan");
+    return;
+  }
+  if (ctrlSticky) { handleCtrlCombo(k.toLowerCase()); return; }
   if (k === "ESC") { inp.value = ""; return; }
-  if (k === "UP") { if (termHistory.length && termHistIdx > 0) { termHistIdx--; inp.value = termHistory[termHistIdx]; } return; }
-  if (k === "DOWN") { if (termHistIdx < termHistory.length - 1) { termHistIdx++; inp.value = termHistory[termHistIdx]; } else { termHistIdx = termHistory.length; inp.value = ""; } return; }
-  if (k === "LEFT") { const p = Math.max(0, inp.selectionStart - 1); inp.setSelectionRange(p, p); return; }
-  if (k === "RIGHT") { const p = Math.min(inp.value.length, inp.selectionStart + 1); inp.setSelectionRange(p, p); return; }
-  const ins = (k === "TAB") ? "  " : k, s = inp.selectionStart || 0, e = inp.selectionEnd || 0;
-  inp.value = inp.value.slice(0, s) + ins + inp.value.slice(e); inp.setSelectionRange(s + ins.length, s + ins.length);
+  if (k === "UP") { if (termHistory.length && termHistIdx > 0) { termHistIdx--; inp.value = termHistory[termHistIdx]; inp.setSelectionRange(inp.value.length, inp.value.length); } return; }
+  if (k === "DOWN") { if (termHistIdx < termHistory.length - 1) { termHistIdx++; inp.value = termHistory[termHistIdx]; } else { termHistIdx = termHistory.length; inp.value = ""; } inp.setSelectionRange(inp.value.length, inp.value.length); return; }
+  if (k === "LEFT") { const p = Math.max(0, (inp.selectionStart || 0) - 1); inp.setSelectionRange(p, p); return; }
+  if (k === "RIGHT") { const p = Math.min(inp.value.length, (inp.selectionStart || 0) + 1); inp.setSelectionRange(p, p); return; }
+  const ins = (k === "TAB") ? "  " : k, st = inp.selectionStart || 0, en = inp.selectionEnd || 0;
+  inp.value = inp.value.slice(0, st) + ins + inp.value.slice(en);
+  inp.setSelectionRange(st + ins.length, st + ins.length);
 }
-function clearTerm(){ termLogs = ""; const o = document.getElementById("termOut"); if (o) o.textContent = ""; }
-async function killTermProc(){ try { await api("/api/term/kill", {method:"POST", body:"{}"}); } catch(e){} termLogs += "\n^C\n"; const o = document.getElementById("termOut"); if (o) { o.textContent = termLogs; o.scrollTop = o.scrollHeight; } }
+function clearTerm(){ termEntries = []; renderTermOut(); }
+async function killTermProc(){
+  try { await api("/api/term/kill", {method:"POST", body:"{}"}); } catch(e){}
+  pushTermLog("^C (Proses dihentikan)", "term-line-err");
+}
 async function runTermCmd(){
   const inp = document.getElementById("termIn"), btn = document.getElementById("termRunBtn"), cmd = (inp.value || "").trim();
-  if (!cmd) return; if (cmd === "clear") { clearTerm(); inp.value = ""; return; }
+  if (!cmd) return;
+  if (cmd === "clear") { clearTerm(); inp.value = ""; return; }
   termHistory.push(cmd); if (termHistory.length > 60) termHistory.shift(); saveJSON("colab_ai_term_hist", termHistory); termHistIdx = termHistory.length; inp.value = "";
-  termLogs += `\n$ ${cmd}\n`; const out = document.getElementById("termOut"); if (out) { out.textContent = termLogs; out.scrollTop = out.scrollHeight; }
+  pushTermLog("root@colab:" + termCwd + "$ " + cmd, "term-line-cmd");
+  const statusIdx = termEntries.length;
+  termEntries.push({cls: "term-line-sys", text: "⏳ Menjalankan perintah... (0.0d)"});
+  renderTermOut();
+  const t0 = Date.now();
+  const liveTicker = setInterval(() => {
+    const sec = ((Date.now() - t0) / 1000).toFixed(1);
+    if (termEntries[statusIdx]) {
+      termEntries[statusIdx].text = "⏳ Menjalankan perintah... (" + sec + "d)";
+      renderTermOut();
+    }
+  }, 400);
   if (btn) btn.disabled = true;
   try {
     const r = await api("/api/term", {method:"POST", body:JSON.stringify({cmd})});
-    if (r.cwd) { termCwd = r.cwd; const cw = document.getElementById("termCwd"); if (cw) cw.textContent = "📂 " + termCwd; }
-    termLogs += (r.output || "") + (r.output && !r.output.endsWith("\n") ? "\n" : "");
-    if (termLogs.length > 25000) termLogs = termLogs.slice(-20000);
-    // Auto-detect skills if terminal command looks related to skill installation
-    if (/skill|clinerules|ai-skills|SKILL\.md|claude/i.test(cmd)) {
+    clearInterval(liveTicker);
+    termEntries.splice(statusIdx, 1);
+    if (r.cwd) { termCwd = r.cwd; const cw = document.getElementById("termCwd"); if (cw) cw.textContent = "root@colab:" + termCwd + "$"; }
+    const outTxt = (r.output || "").replace(/\n$/, "");
+    if (outTxt) pushTermLog(outTxt);
+    else pushTermLog("(Selesai tanpa output)", "term-line-sys");
+
+    if (/skill|clinerules|ai-skills|SKILL\.md|claude|npx/i.test(cmd)) {
       const added = await scanColabSkills(true);
       if (added > 0) {
-        termLogs += `[AUTO-DETECT] 🧩 ${added} skill baru otomatis ditambahkan ke menu Skills AI!\n`;
+        pushTermLog("[AUTO-DETECT] 🧩 " + added + " skill baru otomatis ditambahkan ke menu Skills AI!", "term-line-ok");
         toast("🧩 " + added + " skill baru otomatis terdeteksi!");
       }
     }
-  } catch (e) { termLogs += `[ERR] ${e.message}\n`; }
-  finally { if (btn) btn.disabled = false; const o2 = document.getElementById("termOut"); if (o2) { o2.textContent = termLogs; o2.scrollTop = o2.scrollHeight; } }
+  } catch (e) {
+    clearInterval(liveTicker);
+    termEntries.splice(statusIdx, 1);
+    pushTermLog("[ERR] " + e.message, "term-line-err");
+  } finally {
+    if (btn) btn.disabled = false;
+    renderTermOut();
+    if (inp) inp.focus();
+  }
 }
 
 // ==================== CHAT MODES & ALL-FILE UPLOAD (NO RESTRICTIONS) ====================
@@ -2428,6 +2781,21 @@ function renderMdSplit(rawText, rawThink, msgIdx){
   if (openIdx !== -1) { const part = text.slice(openIdx).replace(/^<think>/i, "").trim(); if (part) thinks.push(part); text = text.slice(0, openIdx); }
 
   const extractedCodes = [];
+  // 1) Extract all closed fenced code blocks (including indented fences)
+  text = text.replace(/^[ \t]*```([^\n`]*)\n([\s\S]*?)^[ \t]*```[ \t]*$/gm, (_, rawHeader, codeBody) => {
+    const hdr = (rawHeader || "").trim();
+    let lang = hdr || "code", filepath = "";
+    const fpMatch = hdr.match(/^(?:file|filepath|save|deletepath):(.+)$/i);
+    if (fpMatch) {
+      filepath = fpMatch[1].trim();
+      lang = (filepath.split(".").pop() || "code").toLowerCase();
+    }
+    const cleanCode = codeBody.replace(/\n$/, "");
+    const cIdx = extractedCodes.length;
+    extractedCodes.push({lang, filepath, code: cleanCode, lines: cleanCode ? cleanCode.split("\n").length : 0});
+    return "";
+  });
+  // Fallback for inline-closed ```lang ... ``` on same line or non-line-start
   text = text.replace(/```([^\n`]*)\n?([\s\S]*?)```/g, (_, rawHeader, codeBody) => {
     const hdr = (rawHeader || "").trim();
     let lang = hdr || "code", filepath = "";
@@ -2439,8 +2807,25 @@ function renderMdSplit(rawText, rawThink, msgIdx){
     const cleanCode = codeBody.replace(/\n$/, "");
     const cIdx = extractedCodes.length;
     extractedCodes.push({lang, filepath, code: cleanCode, lines: cleanCode ? cleanCode.split("\n").length : 0});
-    return "@@CODEREF_" + cIdx + "@@";
+    return "";
   });
+  // 2) Catch unclosed streaming fence so code NEVER leaks into prose while streaming!
+  const unclosedIdx = text.indexOf("```");
+  if (unclosedIdx !== -1) {
+    const tail = text.slice(unclosedIdx + 3);
+    text = text.slice(0, unclosedIdx);
+    const nl = tail.indexOf("\n");
+    const hdr = (nl === -1 ? tail : tail.slice(0, nl)).trim();
+    const codeBody = nl === -1 ? "" : tail.slice(nl + 1);
+    let lang = hdr || "code", filepath = "";
+    const fpMatch = hdr.match(/^(?:file|filepath|save|deletepath):(.+)$/i);
+    if (fpMatch) {
+      filepath = fpMatch[1].trim();
+      lang = (filepath.split(".").pop() || "code").toLowerCase();
+    }
+    extractedCodes.push({lang, filepath, code: codeBody, lines: codeBody ? codeBody.split("\n").length : 0});
+  }
+  text = text.replace(/\n{3,}/g, "\n\n").trim();
 
   msgCodeRegistry[msgIdx] = extractedCodes;
 
@@ -2458,11 +2843,7 @@ function renderMdSplit(rawText, rawThink, msgIdx){
   h = h.replace(/\n\n+/g, '<div class="sp"></div>');
   h = h.replace(/\n/g, '<br>');
 
-  extractedCodes.forEach((b, ci) => {
-    const label = b.filepath || (b.lang + " #" + (ci + 1));
-    const refPill = '<button class="code-ref-pill" onclick="switchCodeTab(' + msgIdx + ',' + ci + ')">⟨/⟩ ' + esc(label) + '</button>';
-    h = h.replace("@@CODEREF_" + ci + "@@", refPill);
-  });
+
 
   let thinkHtml = "";
   if (thinks.length) {
@@ -2532,17 +2913,87 @@ function downloadInlineFile(msgIdx, fileIdx){
   downloadTextBlob(f.name || "file.txt", f.inline_content);
 }
 
+function downloadChatAttachment(msgIdx, attIdx){
+  const m = renderedMessages[msgIdx];
+  const a = m && m.attachments && m.attachments[attIdx];
+  if (!a) return;
+  if (a.saved_name && API_BASE) {
+    window.open(API_BASE + "/api/upload/" + encodeURIComponent(a.saved_name) + "?t=" + encodeURIComponent(TOKEN), "_blank");
+    return;
+  }
+  const b64 = a.data_b64 || (a.preview && a.preview.includes(",") ? a.preview.split(",")[1] : "");
+  if (!b64) { toast("⚠️ File hanya tersedia saat tersambung ke Server Colab."); return; }
+  const bin = atob(b64), arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  const blob = new Blob([arr], {type: a.mime || "application/octet-stream"});
+  const u = URL.createObjectURL(blob);
+  const el = document.createElement("a");
+  el.href = u; el.download = a.name || "file";
+  document.body.appendChild(el); el.click(); document.body.removeChild(el);
+  setTimeout(() => URL.revokeObjectURL(u), 3000);
+}
+
+async function replayChatAttachment(msgIdx, attIdx){
+  const m = renderedMessages[msgIdx];
+  const a = m && m.attachments && m.attachments[attIdx];
+  if (!a) return;
+  toast("🔁 Menyiapkan file " + a.name + " untuk dikirim ulang...");
+  try {
+    let data_b64 = a.data_b64 || "";
+    let preview = a.preview || "";
+    let mime = a.mime || "application/octet-stream";
+    let size = a.size || 0;
+
+    if (!data_b64 && a.saved_name && API_BASE) {
+      const u = API_BASE + "/api/upload/" + encodeURIComponent(a.saved_name) + "?t=" + encodeURIComponent(TOKEN);
+      const r = await fetch(u);
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const blob = await r.blob();
+      mime = blob.type || mime;
+      size = blob.size || size;
+      const dataUrl = await new Promise((res, rej) => {
+        const fr = new FileReader();
+        fr.onload = () => res(String(fr.result || ""));
+        fr.onerror = rej;
+        fr.readAsDataURL(blob);
+      });
+      data_b64 = dataUrl.slice(dataUrl.indexOf(",") + 1);
+      if (mime.startsWith("image/") || a.is_image) preview = dataUrl;
+    } else if (!data_b64 && preview && preview.includes(",")) {
+      data_b64 = preview.slice(preview.indexOf(",") + 1);
+    }
+
+    if (!data_b64) { toast("⚠️ File tidak ditemukan di cache/server."); return; }
+    pendingFiles.push({
+      name: a.name || "file", mime, size: size || Math.round(data_b64.length * 0.75),
+      data_b64, preview, text_preview: a.text_preview || "", chunked: false, rawFile: null
+    });
+    renderPending();
+    promptEl.focus();
+    toast("🔁 " + a.name + " masuk antrean — ketik prompt baru lalu kirim!");
+  } catch (e) {
+    toast("⚠️ Gagal memuat ulang file: " + e.message);
+  }
+}
+
 function renderMsg(m, i){
   if (m.role === "user") {
     let atts = "";
     if (m.attachments && m.attachments.length) {
-      atts = '<div class="msg-atts">' + m.attachments.map(a => {
-        if (a.preview) return '<img class="att-img" src="' + a.preview + '">';
-        if (a.is_image && a.saved_name && API_BASE) {
-          const u = API_BASE + "/api/upload/" + encodeURIComponent(a.saved_name) + "?t=" + encodeURIComponent(TOKEN);
-          return '<a href="' + u + '" target="_blank"><img class="att-img" src="' + u + '"></a>';
-        }
-        return '<span class="att-chip">' + fileIconFor(a.name, a.mime) + ' ' + esc(a.name) + (a.size ? ' <small class="muted">(' + fmtBytes(a.size) + ')</small>' : '') + '</span>';
+      atts = '<div class="msg-atts">' + m.attachments.map((a, ai) => {
+        const upUrl = (a.saved_name && API_BASE) ? (API_BASE + "/api/upload/" + encodeURIComponent(a.saved_name) + "?t=" + encodeURIComponent(TOKEN)) : "";
+        let mediaPreview = "";
+        if (a.preview) mediaPreview = '<img class="att-img" src="' + a.preview + '">';
+        else if (a.is_image && upUrl) mediaPreview = '<img class="att-img" src="' + upUrl + '">';
+        const dlBtn = upUrl
+          ? '<a class="att-act-btn" href="' + upUrl + '" download="' + esc(a.name) + '" target="_blank">📥 Unduh</a>'
+          : '<button class="att-act-btn" onclick="downloadChatAttachment(' + i + ',' + ai + ')">📥 Unduh</button>';
+        return '<div class="att-card">' + mediaPreview +
+          '<div class="att-card-top"><span>' + fileIconFor(a.name, a.mime) + '</span>' +
+          '<span class="att-card-name" title="' + esc(a.name) + '">' + esc(a.name) + '</span></div>' +
+          '<div class="att-card-acts">' + dlBtn +
+          '<button class="att-act-btn replay" onclick="replayChatAttachment(' + i + ',' + ai + ')">🔁 Replay</button>' +
+          '</div></div>';
       }).join("") + '</div>';
     }
     const bub = m.content ? '<div class="user-bubble">' + esc(m.content).replace(/\n/g, "<br>") + '</div>' : '';
@@ -2781,7 +3232,7 @@ async function sendExternalMsg(prov, modelId, promptText, atts, modeName){
   const sess = localSessions[sid];
   if (sess.title === "Obrolan Baru") sess.title = (promptText || (atts[0] && atts[0].name) || "Chat").slice(0, 34);
 
-  const userMsg = {role:"user", content:promptText, mode:modeName, time:nowHm(), attachments:atts.map(f=>({name:f.name,mime:f.mime,size:f.size,is_image:!!f.preview,preview:f.preview||""}))};
+  const userMsg = {role:"user", content:promptText, mode:modeName, time:nowHm(), attachments:atts.map(f=>({name:f.name,mime:f.mime,size:f.size,is_image:!!f.preview,preview:f.preview||"",data_b64:(f.size<=2*1024*1024?f.data_b64:""),text_preview:f.text_preview||""}))};
   const aiMsg = {role:"assistant", content:"", thinking:"", sources:[], generated_files:[], hp_changes:[], mode:modeName, model:prov.name + " • " + modelId, status:"RUNNING", time:"", tokens:{prompt:0,completion:0,total:0}};
   sess.messages.push(userMsg, aiMsg);
   const aIdx = sess.messages.length - 1;
@@ -2828,7 +3279,7 @@ async function sendExternalMsg(prov, modelId, promptText, atts, modeName){
     aiMsg.content = "";
   }
 
-  const maxOut = sess.max_output_tokens || 4096, sessLim = sess.session_token_limit || 0;
+  const maxOut = (sess.max_output_tokens && sess.max_output_tokens > 0) ? sess.max_output_tokens : 32768, sessLim = sess.session_token_limit || 0;
   const prior = sess.messages.slice(0, aIdx - 1), kept = [];
   let estTok = Math.ceil((sysPrompt.length + promptText.length + webExtra.length) / 4);
   for (let i = prior.length - 1; i >= 0; i--) {
@@ -3076,7 +3527,7 @@ function renderChatFromMessages(msgs, forceScroll){
     msgCodeRegistry = {};
     area.innerHTML =
       '<div class="welcome">' +
-      '<span class="ver-pill">Versi 1.2.1 • VS Code Lite Colab</span>' +
+      '<span class="ver-pill">Versi 1.3.0 • VS Code Lite Colab</span>' +
       '<div class="w-title">Asisten Colab</div>' +
       '<div class="w-sub">Wadah AI ringan ala VS Code berbasis Google Colab. Edit file internal HP secara otomatis, pisahkan kolom kode dari chat, pasang skill CLI, &amp; unggah semua jenis file.</div>' +
       '<div class="w-cards">' +
@@ -3126,6 +3577,7 @@ async function syncState(forceScroll){
     if (st.term_cwd) termCwd = st.term_cwd;
     if (typeof st.persona === "string" && st.persona) { localPersona = st.persona; lsSet("colab_ai_persona", localPersona); }
     if (Array.isArray(st.skills)) { localSkills = st.skills; saveJSON("colab_ai_skills", localSkills); }
+    if (!skillsAutoScannedOnce) { skillsAutoScannedOnce = true; scanColabSkills(true); }
 
     if (colabRunningSid && st.status !== "RUNNING") {
       const bgColab = bgTasks.find(t => t.sid === colabRunningSid);
