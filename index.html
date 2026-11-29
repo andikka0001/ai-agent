@@ -7,15 +7,13 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Asisten Colab v1.0.0</title>
+<title>Asisten Colab v1.1.0</title>
 <style>
   :root{
     --bg:#131314; --surface:#1e1f20; --surface2:#2a2b2e; --border:#333538;
     --text:#e8eaed; --muted:#9aa0a6; --accent:#a8c7fa; --accent-bg:rgba(168,199,250,.15);
     --green:#81c995; --amber:#fdd663; --red:#f28b82; --purple:#c58af9;
-    --comp-pad-bottom:64px;
   }
-  body.apk-mode{ --comp-pad-bottom:12px; }
   *{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
   html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font-size:15px;-webkit-tap-highlight-color:transparent;}
   .app{display:flex;flex-direction:column;height:100dvh;max-width:900px;margin:0 auto;position:relative;}
@@ -35,7 +33,13 @@
   .badge.ERROR,.badge.STOPPED,.badge.OFFLINE{background:rgba(242,139,130,.18);color:var(--red);}
   @keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
 
-  /* Repo Active Bar */
+  /* Top Bars: Background Tasks & Repo Active */
+  .bg-bar{display:none;align-items:center;justify-content:space-between;gap:8px;padding:7px 12px;background:#231f14;border-bottom:1px solid #594a1f;font-size:12px;color:#fde293;flex-shrink:0;}
+  .bg-bar.show{display:flex;}
+  .bg-bar-left{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;}
+  .bg-dot{width:8px;height:8px;border-radius:50%;background:var(--amber);flex-shrink:0;animation:pulse 1.2s infinite;}
+  .bg-dot.done{background:var(--green);animation:none;}
+  .bg-bar-txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;}
   .repo-bar{display:none;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;background:#16202c;border-bottom:1px solid #283c54;font-size:12px;color:#cfe2ff;flex-shrink:0;}
   .repo-bar.show{display:flex;}
 
@@ -109,14 +113,17 @@
   .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px;}
   .chip{background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:14px;padding:8px 12px;font-size:12px;cursor:pointer;}
 
-  .msg{display:flex;flex-direction:column;gap:6px;max-width:100%;}
+  /* Chat Messages + Per-Message Copy Button */
+  .msg{display:flex;flex-direction:column;gap:5px;max-width:100%;}
   .msg.user{align-items:flex-end;}
   .msg.assistant{align-items:flex-start;}
   .user-bubble{background:var(--surface2);color:var(--text);padding:11px 15px;border-radius:20px 20px 6px 20px;max-width:88%;word-break:break-word;line-height:1.5;}
   .ai-row{display:flex;gap:10px;width:100%;align-items:flex-start;}
   .ai-ico{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#4285f4,#9b72cb,#d96570);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;margin-top:2px;}
   .ai-col{flex:1;min-width:0;line-height:1.62;}
-  .meta{font-size:10.5px;color:var(--muted);margin-top:3px;display:flex;flex-wrap:wrap;gap:6px;}
+  .meta{font-size:10.5px;color:var(--muted);margin-top:4px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+  .msg-copy{background:var(--surface);border:1px solid var(--border);color:var(--muted);border-radius:7px;padding:3px 8px;font-size:10.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;}
+  .msg-copy:active{background:var(--surface2);color:var(--text);}
 
   .msg-atts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;}
   .att-img{max-width:190px;max-height:190px;border-radius:12px;border:1px solid var(--border);object-fit:cover;}
@@ -129,7 +136,7 @@
   .src-item{padding-top:6px;border-top:1px solid #24354c;}
   .src-item a{color:#a8c7fa;font-weight:600;text-decoration:none;}
   .gen-files{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px;padding-top:8px;border-top:1px solid var(--border);}
-  .dl-chip{display:inline-flex;align-items:center;gap:6px;background:rgba(129,201,149,.16);border:1px solid rgba(129,201,149,.4);color:var(--green);padding:7px 11px;border-radius:10px;font-size:12.5px;font-weight:700;text-decoration:none;}
+  .dl-chip{display:inline-flex;align-items:center;gap:6px;background:rgba(129,201,149,.16);border:1px solid rgba(129,201,149,.4);color:var(--green);padding:7px 11px;border-radius:10px;font-size:12.5px;font-weight:700;text-decoration:none;cursor:pointer;}
 
   /* Markdown & Thinking */
   .think-box{background:#191b1e;border:1px solid var(--border);border-radius:12px;padding:8px 12px;margin-bottom:10px;}
@@ -147,8 +154,12 @@
   .copy-btn{background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer;}
   .code-wrap pre{margin:0;padding:10px 12px;overflow-x:auto;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;line-height:1.45;color:#d6dce4;}
 
-  /* Composer */
-  .composer{padding:8px 12px calc(var(--comp-pad-bottom) + env(safe-area-inset-bottom));border-top:1px solid var(--border);background:var(--bg);flex-shrink:0;position:relative;z-index:20;}
+  /* Run-in-Background Action Strip */
+  .run-bg-strip{display:none;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;margin-bottom:7px;background:rgba(168,199,250,.1);border:1px solid rgba(168,199,250,.3);border-radius:12px;font-size:12px;color:var(--accent);}
+  .run-bg-strip.show{display:flex;}
+
+  /* Composer — Auto Full-Screen APK (GitHub Pages, tanpa ruang badge) */
+  .composer{padding:8px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--border);background:var(--bg);flex-shrink:0;position:relative;z-index:20;}
   .tools-row{display:flex;gap:6px;margin-bottom:7px;overflow-x:auto;align-items:center;}
   .pill{border:1px solid var(--border);background:var(--surface);color:var(--muted);border-radius:999px;padding:5px 10px;font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap;}
   .pill.active{background:var(--accent-bg);border-color:var(--accent);color:var(--accent);}
@@ -166,8 +177,7 @@
   .send-btn{width:38px;height:38px;border-radius:50%;border:none;background:var(--accent);color:#062e6f;font-size:16px;font-weight:800;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
   .send-btn:disabled{opacity:.4;cursor:not-allowed;}
   .stop-btn{width:38px;height:38px;border-radius:50%;border:none;background:var(--red);color:#3b0a0a;font-size:15px;font-weight:800;cursor:pointer;display:none;flex-shrink:0;align-items:center;justify-content:center;}
-  .bottom-note{margin-top:7px;font-size:11px;color:#7a8088;display:flex;justify-content:space-between;align-items:center;max-width:56%;}
-  body.apk-mode .bottom-note{max-width:100%;}
+  .bottom-note{margin-top:6px;font-size:11px;color:#7a8088;display:flex;justify-content:space-between;align-items:center;}
 
   /* Modal, Terminal & Camera */
   .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:60;align-items:center;justify-content:center;padding:12px;}
@@ -180,6 +190,7 @@
   .m-in,.m-ta,.m-sel{width:100%;background:#111214;border:1px solid var(--border);color:var(--text);border-radius:10px;padding:10px 11px;font-size:13.5px;outline:none;}
   .m-ta{min-height:110px;resize:vertical;line-height:1.45;}
   .m-in:focus,.m-ta:focus{border-color:var(--accent);}
+  .m-lbl{font-size:11.5px;color:var(--muted);margin-bottom:2px;display:block;}
   .btn-sm{border:none;border-radius:9px;padding:8px 12px;font-size:12.5px;font-weight:700;cursor:pointer;background:var(--accent);color:#062e6f;white-space:nowrap;}
   .btn-green{background:#2e7d32;color:#fff;}
   .btn-sec{background:var(--surface2);color:var(--text);border:1px solid var(--border);}
@@ -199,7 +210,6 @@
   .cam-video{width:100%;max-height:52dvh;background:#000;border-radius:12px;object-fit:cover;}
   .code-big{font-family:ui-monospace,monospace;font-size:24px;font-weight:900;letter-spacing:3px;color:var(--amber);text-align:center;padding:10px;background:#0d1014;border:1px dashed var(--amber);border-radius:12px;}
 
-  /* Startup Permission & Exit Overlay */
   .overlay{display:none;position:fixed;inset:0;background:rgba(14,15,17,.97);z-index:95;flex-direction:column;align-items:center;justify-content:center;padding:18px;overflow-y:auto;}
   .overlay.show{display:flex;}
   .perm-box{width:100%;max-width:440px;background:#1a1b1e;border:1px solid var(--border);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px;}
@@ -212,9 +222,9 @@
 <div id="permOverlay" class="overlay">
   <div class="perm-box">
     <div style="text-align:center;">
-      <span class="ver-pill">Asisten Colab • v1.0.0</span>
+      <span class="ver-pill">Asisten Colab • v1.1.0</span>
       <h2 style="margin:4px 0 6px;font-size:20px;">🛡️ Izin Kamera &amp; Latar Belakang</h2>
-      <div class="muted" style="font-size:12.5px;line-height:1.5;">Aktifkan izin di bawah agar kamera langsung berfungsi dan aplikasi tetap stabil saat berjalan di latar belakang.</div>
+      <div class="muted" style="font-size:12.5px;line-height:1.5;">Aktifkan izin di bawah agar kamera langsung berfungsi dan aplikasi tetap berjalan stabil di latar belakang.</div>
     </div>
 
     <div class="m-row">
@@ -235,17 +245,17 @@
 
     <div class="m-row" style="flex-direction:column;align-items:stretch;gap:7px;">
       <b>🔋 Matikan Pembatas Baterai (Android)</b>
-      <div class="muted" style="font-size:12px;line-height:1.45;">Agar APK tidak dimatikan sistem saat ditinggal di background:<br>
-        1. Buka <b>Info Aplikasi Asisten Colab</b> di HP<br>
-        2. Masuk <b>Baterai</b> → pilih <b>Tidak dibatasi (Unrestricted)</b><br>
+      <div class="muted" style="font-size:12px;line-height:1.45;">Agar APK tidak dimatikan sistem saat ditinggal:<br>
+        1. Buka <b>Info Aplikasi Asisten Colab</b><br>
+        2. Masuk <b>Baterai</b> → pilih <b>Tidak dibatasi</b><br>
         3. Pastikan <b>Izin Kamera</b> sudah <i>Diizinkan</i>.
       </div>
       <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;margin-top:2px;">
-        <input type="checkbox" id="chkBattDone"> Saya sudah atur baterai &amp; background ON
+        <input type="checkbox" id="chkBattDone"> Saya sudah atur izin &amp; baterai ON
       </label>
     </div>
 
-    <button class="btn-sm btn-green" style="width:100%;padding:11px;" onclick="finishPermWizard()">Lanjut ke Asisten Colab v1.0.0 →</button>
+    <button class="btn-sm btn-green" style="width:100%;padding:11px;" onclick="finishPermWizard()">Lanjut ke Asisten Colab →</button>
   </div>
 </div>
 
@@ -253,14 +263,14 @@
 <div id="exitScreen" class="overlay">
   <div style="font-size:44px;">🌙</div>
   <h2 style="margin:0;">Asisten Colab Ditutup</h2>
-  <div class="muted" style="max-width:320px;font-size:13.5px;text-align:center;">Layar &amp; sinkronisasi dihentikan. Kamu bisa menutup tab atau aplikasi sekarang.</div>
+  <div class="muted" style="max-width:320px;font-size:13.5px;text-align:center;">Layar &amp; sinkronisasi dihentikan. Kamu bisa menutup aplikasi sekarang.</div>
   <button class="btn-sm" onclick="resumeApp()">Buka Kembali</button>
 </div>
 
 <div id="backdrop" class="backdrop" onclick="closeDrawer()"></div>
 <aside id="drawer" class="drawer">
   <div class="d-head">
-    <span>✨ Asisten Colab <small class="muted" style="font-weight:600;">v1.0.0</small></span>
+    <span>✨ Asisten Colab <small class="muted" style="font-weight:600;">v1.1.0</small></span>
     <button class="sess-del" onclick="closeDrawer()">✕</button>
   </div>
   <div class="d-body">
@@ -288,7 +298,7 @@
       </div>
     </div>
 
-    <!-- Menu Grid -->
+    <!-- Menu Grid (Tombol Izin hilang otomatis jika sudah diberi izin) -->
     <div class="d-grid">
       <button class="d-btn" onclick="createSession();closeDrawer()">＋ Chat Baru</button>
       <button class="d-btn" onclick="openGithubModal();closeDrawer()">🐙 Repo GitHub</button>
@@ -299,18 +309,21 @@
       <button class="d-btn" onclick="openPersonaModal();closeDrawer()">🧠 Personalisasi</button>
       <button class="d-btn" onclick="openTokenModal();closeDrawer()">📊 Token &amp; Limit</button>
       <button class="d-btn" onclick="openFilesModal();closeDrawer()">📁 Workspace</button>
-      <button class="d-btn" onclick="openPermWizard();closeDrawer()">🛡️ Izin &amp; Baterai</button>
+      <button class="d-btn" id="btnSideBgTasks" onclick="openBgTasksModal();closeDrawer()">⚡ Background</button>
+      <button class="d-btn full" id="btnSidePerm" onclick="openPermWizard();closeDrawer()">🛡️ Izin Kamera &amp; Baterai</button>
       <button class="d-btn full" onclick="openServerModal();closeDrawer()">🔗 Atur / Ganti Link Server Colab</button>
     </div>
 
-    <!-- Toggles -->
+    <!-- Wake Lock Toggle -->
     <div class="tgl-row">
       <span>☀️ Layar Tetap Nyala</span>
       <label class="switch"><input type="checkbox" id="tglWake" onchange="toggleWakeLock(this.checked)"><span class="slider"></span></label>
     </div>
-    <div class="tgl-row">
-      <span>📱 Mode APK (Layar Penuh)</span>
-      <label class="switch"><input type="checkbox" id="tglApk" onchange="toggleApkMode(this.checked)"><span class="slider"></span></label>
+
+    <!-- Background Tasks in Sidebar -->
+    <div id="sideBgWrap" style="display:none;">
+      <div class="d-sec">Berjalan di Background</div>
+      <div id="sideBgList"></div>
     </div>
 
     <div class="d-sec">Riwayat Obrolan</div>
@@ -346,11 +359,22 @@
     </div>
   </header>
 
+  <!-- Background -> Foreground Bar -->
+  <div id="bgBar" class="bg-bar">
+    <div class="bg-bar-left" onclick="openBgTasksModal()">
+      <span id="bgDot" class="bg-dot"></span>
+      <span id="bgBarTxt" class="bg-bar-txt">Tugas berjalan di background</span>
+    </div>
+    <button id="btnOpenFg" class="btn-sm" style="padding:4px 9px;font-size:11.5px;" onclick="openTopBgToForeground()">⬆️ Buka ke Foreground</button>
+  </div>
+
+  <!-- Active GitHub Repo Bar -->
   <div id="repoBar" class="repo-bar">
     <span id="repoBarTxt">🐙 Repo aktif</span>
     <button class="btn-sm btn-sec" style="padding:3px 8px;font-size:11px;" onclick="openGithubModal()">Kelola</button>
   </div>
 
+  <!-- Model Download Banner -->
   <div id="pullBar" class="pull-bar">
     <div id="pullText">Mengunduh model...</div>
     <div class="prog-track"><div id="pullFill" class="prog-fill"></div></div>
@@ -359,6 +383,12 @@
   <main id="chatArea" class="main"></main>
 
   <footer class="composer">
+    <!-- Run in Background Action Strip (appears while active chat is running) -->
+    <div id="runBgStrip" class="run-bg-strip">
+      <span id="runBgLbl">⏳ AI sedang bekerja...</span>
+      <button class="btn-sm" style="padding:5px 10px;font-size:11.5px;" onclick="moveCurrentToBackground()">⬇️ Jalankan di Background</button>
+    </div>
+
     <div class="tools-row">
       <button id="mChat" class="pill active" onclick="setMode('chat')">✨ Chat AI</button>
       <button id="mAgent" class="pill" onclick="setMode('agent')">🤖 AI Agent</button>
@@ -377,7 +407,7 @@
       <button id="btnStop" class="stop-btn" onclick="stopJob()" title="Hentikan">■</button>
     </div>
     <div class="bottom-note">
-      <span id="hwMiniNote">⚡ Asisten Colab v1.0.0</span>
+      <span id="hwMiniNote">⚡ Asisten Colab v1.1.0</span>
     </div>
   </footer>
 </div>
@@ -392,12 +422,17 @@ let useWeb = false;
 let pendingFiles = [];
 let lastSig = "";
 let lastMsgCount = -1;
+let renderedMessages = [];
 let cachedState = null;
 let serverOnline = false;
 let failCount = 0;
 let pollingTimer = null;
-let cloudAbortCtrl = null;
-let cloudRunning = false;
+
+// Multi-task & Background/Foreground tracking
+let activeExtJobs = {};       // sid -> { abortCtrl, model, title, status }
+let colabRunningSid = "";     // sid currently running on Colab server
+let colabRunningModel = "";
+let bgTasks = [];             // [{ sid, title, model, source:'colab'|'ext', status:'RUNNING'|'DONE'|'ERROR'|'STOPPED', time }]
 
 function loadJSON(k, def){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):def; }catch(e){ return def; } }
 function saveJSON(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
@@ -420,12 +455,9 @@ let ctrlSticky = false;
 let camStream = null;
 let camFacing = "environment";
 
-// Wake Lock & APK Mode
+// Wake Lock
 let wakeLockObj = null;
 let wakeEnabled = localStorage.getItem("colab_ai_wake") === "1";
-let apkMode = localStorage.getItem("colab_ai_apk") === "1";
-if (apkMode) document.body.classList.add("apk-mode");
-document.getElementById("tglApk").checked = apkMode;
 document.getElementById("tglWake").checked = wakeEnabled;
 
 const promptEl = document.getElementById("prompt");
@@ -453,7 +485,7 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("focus", () => { if (API_BASE) syncState(false); });
 
-// ==================== UI HELPERS ====================
+// ==================== UI & ROBUST COPY HELPERS ====================
 let toastTimer = null;
 function toast(msg){
   const el = document.getElementById("toast");
@@ -477,7 +509,57 @@ function fmtTok(n){ n = Number(n||0); return n >= 1000 ? (n/1000).toFixed(1) + "
 function nowHm(){ const d = new Date(); return String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0"); }
 function genId(){ return Math.random().toString(36).slice(2, 12); }
 
-// ==================== STARTUP PERMISSION WIZARD ====================
+function fallbackCopy(text, onOk){
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "-9999px";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.focus(); ta.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+    if (ok) onOk(); else toast("⚠️ Gagal menyalin teks");
+  } catch (e) { toast("⚠️ Gagal menyalin teks"); }
+}
+
+function copyText(text, btn){
+  const str = String(text || "");
+  if (!str) { toast("ℹ️ Pesan masih kosong"); return; }
+  const done = () => {
+    if (btn) {
+      const orig = btn.dataset.orig || btn.textContent;
+      btn.dataset.orig = orig;
+      btn.textContent = "✓ Tersalin";
+      setTimeout(() => btn.textContent = orig, 1400);
+    }
+    toast("📋 Teks disalin ke clipboard");
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(str).then(done).catch(() => fallbackCopy(str, done));
+  } else {
+    fallbackCopy(str, done);
+  }
+}
+
+function copyChatMsg(idx, btn){
+  const m = renderedMessages[idx];
+  if (!m) return;
+  let txt = (m.content || "").trim();
+  if (!txt && m.thinking) txt = m.thinking.trim();
+  if (!txt && m.attachments && m.attachments.length) txt = m.attachments.map(a => a.name).join(", ");
+  copyText(txt, btn);
+}
+
+// ==================== PERMISSIONS (AUTO-HIDE SIDEBAR BUTTON ONCE GRANTED) ====================
+function refreshPermButtonVisibility(){
+  const btn = document.getElementById("btnSidePerm");
+  if (!btn) return;
+  const granted = (localStorage.getItem("colab_ai_perm_seen") === "1" && localStorage.getItem("colab_ai_batt_done") === "1");
+  btn.style.display = granted ? "none" : "flex";
+}
 function openPermWizard(){
   document.getElementById("permOverlay").classList.add("show");
   document.getElementById("chkBattDone").checked = localStorage.getItem("colab_ai_batt_done") === "1";
@@ -485,7 +567,8 @@ function openPermWizard(){
 async function requestCameraPerm(){
   const st = document.getElementById("permCamSt");
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    st.innerHTML = '<span style="color:var(--amber);">Gunakan kamera bawaan lewat tombol 📷 di chat.</span>';
+    st.innerHTML = '<span style="color:var(--green);">✅ Kamera bawaan siap lewat tombol 📷</span>';
+    localStorage.setItem("colab_ai_cam_ok", "1");
     return;
   }
   try {
@@ -505,34 +588,135 @@ async function requestBgPerm(){
   }
   document.getElementById("tglWake").checked = true;
   await toggleWakeLock(true);
-  st.innerHTML = '<span style="color:var(--green);">✅ Wake Lock &amp; latar belakang diaktifkan!</span>';
+  st.innerHTML = '<span style="color:var(--green);">✅ Wake Lock &amp; latar belakang aktif!</span>';
 }
 function finishPermWizard(){
   if (!document.getElementById("chkBattDone").checked) {
-    if (!confirm("Pastikan kamu menonaktifkan pembatas baterai di Pengaturan HP agar APK tidak mati di latar belakang. Lanjut sekarang?")) return;
+    if (!confirm("Pastikan pembatas baterai sudah dimatikan di Pengaturan HP. Lanjut sekarang?")) return;
   }
   localStorage.setItem("colab_ai_batt_done", "1");
   localStorage.setItem("colab_ai_perm_seen", "1");
   document.getElementById("permOverlay").classList.remove("show");
+  refreshPermButtonVisibility();
 }
 
-// ==================== CAMERA MODAL IN CHAT ====================
+// ==================== BACKGROUND <-> FOREGROUND ENGINE ====================
+function isCurrentChatRunning(){
+  return !!activeExtJobs[currentSid] || (serverOnline && colabRunningSid && colabRunningSid === currentSid && cachedState && cachedState.status === "RUNNING");
+}
+
+function updateBackgroundUI(){
+  const strip = document.getElementById("runBgStrip");
+  const curRun = isCurrentChatRunning();
+  strip.classList.toggle("show", curRun);
+  if (curRun) {
+    const mName = activeExtJobs[currentSid] ? activeExtJobs[currentSid].model : (colabRunningModel || (cachedState && cachedState.model) || "AI");
+    document.getElementById("runBgLbl").textContent = "⏳ " + mName + " sedang memproses...";
+  }
+
+  // Filter out currentSid from bgTasks list
+  const visibleBg = bgTasks.filter(t => t.sid !== currentSid);
+  const bar = document.getElementById("bgBar");
+  const sideWrap = document.getElementById("sideBgWrap");
+  const sideList = document.getElementById("sideBgList");
+
+  if (!visibleBg.length) {
+    bar.classList.remove("show");
+    sideWrap.style.display = "none";
+    document.getElementById("btnSideBgTasks").textContent = "⚡ Background";
+    return;
+  }
+
+  bar.classList.add("show");
+  sideWrap.style.display = "block";
+  const runningCount = visibleBg.filter(t => t.status === "RUNNING").length;
+  document.getElementById("btnSideBgTasks").textContent = "⚡ Background (" + visibleBg.length + ")";
+
+  const top = visibleBg[visibleBg.length - 1];
+  const dot = document.getElementById("bgDot");
+  dot.className = "bg-dot" + (runningCount === 0 ? " done" : "");
+  document.getElementById("bgBarTxt").textContent = visibleBg.length === 1
+    ? (top.status === "RUNNING" ? "⏳ BG: " : "✅ Selesai: ") + top.model + " — " + top.title
+    : (runningCount > 0 ? ("⏳ " + runningCount + " berjalan, " + visibleBg.length + " di Background") : ("✅ " + visibleBg.length + " tugas Background selesai"));
+
+  sideList.innerHTML = visibleBg.map(t =>
+    '<div class="sess-item" onclick="openBgToForeground(\'' + esc(t.sid) + '\');closeDrawer()">' +
+    '<span class="sess-title">' + (t.status === "RUNNING" ? "⏳ " : "✅ ") + esc(t.title) + ' <small class="muted">(' + esc(t.model) + ')</small></span>' +
+    '<span class="btn-sm" style="padding:3px 7px;font-size:10.5px;">Buka</span></div>'
+  ).join("");
+}
+
+async function moveCurrentToBackground(){
+  if (!isCurrentChatRunning()) { toast("ℹ️ Tidak ada proses aktif di chat ini"); return; }
+  const isExt = !!activeExtJobs[currentSid];
+  const sess = localSessions[currentSid] || {title: "Chat Background"};
+  const modelName = isExt ? activeExtJobs[currentSid].model : (colabRunningModel || (cachedState && cachedState.model) || "Colab AI");
+  const title = (sess.title && sess.title !== "Obrolan Baru") ? sess.title : ("Tugas " + modelName);
+
+  const existing = bgTasks.find(t => t.sid === currentSid);
+  if (existing) {
+    existing.status = "RUNNING"; existing.model = modelName; existing.title = title;
+  } else {
+    bgTasks.push({sid: currentSid, title, model: modelName, source: isExt ? "ext" : "colab", status: "RUNNING", time: nowHm()});
+  }
+
+  // Buka New Chat supaya user bisa langsung pilih & jalankan model lain!
+  await createSession();
+  updateBackgroundUI();
+  toast("⬇️ Dipindah ke Background! Kamu bisa jalankan model lain di sini.");
+}
+
+function openTopBgToForeground(){
+  const visibleBg = bgTasks.filter(t => t.sid !== currentSid);
+  if (!visibleBg.length) return;
+  if (visibleBg.length === 1) { openBgToForeground(visibleBg[0].sid); return; }
+  openBgTasksModal();
+}
+
+function openBgToForeground(sid){
+  bgTasks = bgTasks.filter(t => t.sid !== sid);
+  currentSid = sid;
+  localStorage.setItem("colab_ai_sid", sid);
+  lastSig = ""; lastMsgCount = -1;
+  closeModal();
+  updateBackgroundUI();
+  if (activeExtJobs[sid] || !serverOnline) {
+    renderAllLocal();
+  } else {
+    syncState(true);
+  }
+  toast("⬆️ Kembali ke chat Foreground");
+}
+
+function openBgTasksModal(){
+  const visibleBg = bgTasks.filter(t => t.sid !== currentSid);
+  let h = '<div class="muted" style="font-size:12.5px;">Daftar chat yang dijalankan di background. Ketuk <b>Buka ke Foreground</b> untuk melihat progres atau hasil lengkapnya.</div>';
+  if (!visibleBg.length) {
+    h += '<div class="muted" style="text-align:center;padding:18px 0;">Belum ada tugas di background. Saat AI sedang bekerja, ketuk tombol <b>⬇️ Jalankan di Background</b>.</div>';
+  } else {
+    h += visibleBg.map(t =>
+      '<div class="m-row"><div style="min-width:0;flex:1;">' +
+      '<b>' + (t.status === "RUNNING" ? "⏳ " : (t.status === "ERROR" ? "⚠️ " : "✅ ")) + esc(t.title) + '</b>' +
+      '<div class="muted" style="font-size:11.5px;">' + esc(t.model) + ' &bull; ' + esc(t.status) + ' &bull; ' + esc(t.time) + '</div></div>' +
+      '<button class="btn-sm" onclick="openBgToForeground(\'' + esc(t.sid) + '\')">⬆️ Foreground</button></div>'
+    ).join("");
+  }
+  openModal("⚡ Tugas Background", h);
+}
+
+// ==================== CAMERA MODAL ====================
 function stopCamStream(){
   if (camStream) { try { camStream.getTracks().forEach(t => t.stop()); } catch(e){} camStream = null; }
 }
 async function openCameraModal(){
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    camFileInput.click();
-    return;
-  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { camFileInput.click(); return; }
   const h =
     '<video id="camVid" class="cam-video" autoplay playsinline muted></video>' +
     '<div id="camErr" class="muted" style="font-size:12px;text-align:center;">Membuka kamera...</div>' +
     '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">' +
     '<button class="btn-sm btn-sec" onclick="flipCamera()">🔄 Balik</button>' +
     '<button class="btn-sm btn-green" onclick="snapCamera()">📸 Jepret Foto</button>' +
-    '<button class="btn-sm btn-sec" onclick="closeModal();camFileInput.click()">📱 Kamera HP</button>' +
-    '</div>';
+    '<button class="btn-sm btn-sec" onclick="closeModal();camFileInput.click()">📱 Kamera HP</button></div>';
   openModal("📷 Ambil Foto", h);
   await startCameraStream();
 }
@@ -544,8 +728,8 @@ async function startCameraStream(){
     const vid = document.getElementById("camVid");
     if (vid) { vid.srcObject = camStream; errEl.textContent = "Arahkan kamera lalu ketuk Jepret Foto"; }
   } catch (e) {
-    if (errEl) errEl.innerHTML = '<span style="color:var(--amber);">Kamera WebView dibatasi (' + esc(e.message) + '). Membuka kamera bawaan HP...</span>';
-    setTimeout(() => { closeModal(); camFileInput.click(); }, 700);
+    if (errEl) errEl.innerHTML = '<span style="color:var(--amber);">Membuka kamera bawaan HP...</span>';
+    setTimeout(() => { closeModal(); camFileInput.click(); }, 600);
   }
 }
 function flipCamera(){ camFacing = (camFacing === "environment") ? "user" : "environment"; startCameraStream(); }
@@ -556,20 +740,11 @@ function snapCamera(){
   c.width = vid.videoWidth; c.height = vid.videoHeight;
   c.getContext("2d").drawImage(vid, 0, 0);
   const dataUrl = c.toDataURL("image/jpeg", 0.88);
-  const b64 = dataUrl.slice(dataUrl.indexOf(",") + 1);
-  pendingFiles.push({
-    name: "kamera_" + Date.now() + ".jpg",
-    mime: "image/jpeg",
-    data_b64: b64,
-    preview: dataUrl,
-    text_preview: ""
-  });
-  renderPending();
-  closeModal();
-  toast("📷 Foto siap dikirim ke AI");
+  pendingFiles.push({name: "kamera_" + Date.now() + ".jpg", mime: "image/jpeg", data_b64: dataUrl.slice(dataUrl.indexOf(",") + 1), preview: dataUrl, text_preview: ""});
+  renderPending(); closeModal(); toast("📷 Foto siap dikirim");
 }
 
-// ==================== WAKE LOCK, APK MODE, RELOAD, EXIT ====================
+// ==================== WAKE LOCK, RELOAD, EXIT ====================
 async function acquireWakeLock(silent=false){
   if (!("wakeLock" in navigator)) { if (!silent) toast("⚠️ Browser belum mendukung Wake Lock."); return; }
   try {
@@ -586,24 +761,12 @@ async function toggleWakeLock(on){
 }
 if (wakeEnabled) acquireWakeLock(true);
 
-function toggleApkMode(on){
-  apkMode = !!on;
-  localStorage.setItem("colab_ai_apk", apkMode ? "1" : "0");
-  document.body.classList.toggle("apk-mode", apkMode);
-  toast(apkMode ? "📱 Mode APK Layar Penuh aktif" : "🌐 Mode Netlify (ruang badge aktif)");
-}
-
 async function reloadServer(){
   const btn = document.getElementById("btnReload");
   btn.classList.add("spin");
   failCount = 0; lastSig = ""; lastMsgCount = -1;
   document.getElementById("modelSelect").dataset.sig = "";
-  if (!API_BASE) {
-    btn.classList.remove("spin");
-    renderAllLocal();
-    toast("ℹ️ Server Colab belum diatur");
-    return;
-  }
+  if (!API_BASE) { btn.classList.remove("spin"); renderAllLocal(); toast("ℹ️ Server Colab belum diatur"); return; }
   toast("🔄 Menyegarkan server Colab...");
   await syncState(true);
   setTimeout(() => btn.classList.remove("spin"), 500);
@@ -615,7 +778,7 @@ function exitApp(){
   closeDrawer();
   if (pollingTimer) { clearInterval(pollingTimer); pollingTimer = null; }
   if (wakeLockObj) { try { wakeLockObj.release(); } catch(e){} wakeLockObj = null; }
-  if (cloudAbortCtrl) { try { cloudAbortCtrl.abort(); } catch(e){} }
+  Object.values(activeExtJobs).forEach(j => { try { j.abortCtrl.abort(); } catch(e){} });
   document.getElementById("exitScreen").classList.add("show");
   try { window.close(); } catch(e){}
   try { if (window.Android && window.Android.exit) window.Android.exit(); } catch(e){}
@@ -666,10 +829,10 @@ async function smartPasteUrl(){
     } catch (e) {}
   }
   inp.select();
-  st.innerHTML = '<span style="color:var(--amber);">💡 Langsung tap <b>saran link di atas keyboard HP</b> atau tekan tahan kotak di atas → <b>Tempel</b>.</span>';
+  st.innerHTML = '<span style="color:var(--amber);">💡 Tap <b>saran link di atas keyboard HP</b> atau tekan tahan kotak di atas → <b>Tempel</b>.</span>';
 }
 function disconnectServer(){
-  API_BASE = ""; serverOnline = false; cachedState = null;
+  API_BASE = ""; serverOnline = false; cachedState = null; colabRunningSid = "";
   localStorage.removeItem("colab_ai_base");
   document.getElementById("modelSelect").dataset.sig = "";
   closeModal(); renderAllLocal();
@@ -683,8 +846,7 @@ async function saveServerUrl(){
   if (!/^https?:\/\//i.test(raw)) raw = "https://" + raw;
   try {
     const u = new URL(raw);
-    const newBase = u.origin;
-    const newTok = u.searchParams.get("t") || tokManual || "colab123";
+    const newBase = u.origin, newTok = u.searchParams.get("t") || tokManual || "colab123";
     msgEl.innerHTML = '<span style="color:var(--amber);">⏳ Menguji koneksi ke Colab...</span>';
     const res = await fetch(newBase + "/api/state", { headers: {"X-Token": newTok} });
     if (res.status === 403) { msgEl.innerHTML = '<span style="color:var(--red);">❌ PIN/Token salah.</span>'; return; }
@@ -694,8 +856,7 @@ async function saveServerUrl(){
     localStorage.setItem("colab_ai_token", TOKEN);
     failCount = 0; lastSig = ""; lastMsgCount = -1;
     document.getElementById("modelSelect").dataset.sig = "";
-    closeModal();
-    await syncState(true);
+    closeModal(); await syncState(true);
     toast("✅ Tersambung ke Server Colab!");
   } catch (e) {
     msgEl.innerHTML = '<span style="color:var(--red);">❌ Gagal terhubung (' + esc(e.message) + ').</span>';
@@ -704,14 +865,12 @@ async function saveServerUrl(){
 
 // ==================== GITHUB REPOSITORY PAIRING ====================
 async function openGithubModal(){
-  if (!serverOnline) { toast("⚠️ Hubungkan Server Colab dulu untuk menautkan Repo GitHub."); openServerModal(); return; }
+  if (!serverOnline) { toast("⚠️ Hubungkan Server Colab dulu untuk Repo GitHub."); openServerModal(); return; }
   let gh = (cachedState && cachedState.github) || {};
   try { gh = await api("/api/github/status"); } catch(e){}
-
   let h = "";
   if (gh.active_repo_name) {
-    h += '<div class="hw-card">' +
-      '<div class="hw-top"><span class="hw-chip">🐙 REPO AKTIF</span><b>' + esc(gh.branch || "main") + '</b></div>' +
+    h += '<div class="hw-card"><div class="hw-top"><span class="hw-chip">🐙 REPO AKTIF</span><b>' + esc(gh.branch || "main") + '</b></div>' +
       '<div style="font-weight:700;font-size:13.5px;color:#fff;">' + esc(gh.active_repo_name) + '</div>' +
       '<div class="muted" style="font-size:11.5px;word-break:break-all;">' + esc(gh.active_repo_dir || "") + '</div>' +
       '<pre style="margin:4px 0 0;background:#080a0c;padding:7px;border-radius:8px;font-size:11px;max-height:90px;overflow:auto;color:#cfe2ff;">' + esc(gh.git_status || "Working tree clean") + '</pre>' +
@@ -719,66 +878,38 @@ async function openGithubModal(){
       '<button class="btn-sm btn-sec" onclick="ghAction(\'pull\')">🔄 Pull</button>' +
       '<button class="btn-sm btn-green" onclick="ghPushPrompt()">🚀 Commit &amp; Push</button>' +
       '<button class="btn-sm btn-sec" onclick="ghAction(\'diff\')">📄 Diff</button>' +
-      '<button class="btn-sm btn-red" onclick="ghAction(\'disconnect\')">🔌 Lepas Repo</button>' +
-      '</div></div>';
+      '<button class="btn-sm btn-red" onclick="ghAction(\'disconnect\')">🔌 Lepas</button></div></div>';
   }
-
   h += '<div class="m-row" style="flex-direction:column;align-items:stretch;gap:8px;">' +
-    '<div style="font-weight:700;font-size:13px;">1️⃣ Autentikasi GitHub (Kode 8-Digit / Tanpa VS Code)</div>' +
-    '<div class="muted" style="font-size:12px;">Status CLI: <b>' + (gh.gh_logged_in ? ('✅ Login sebagai ' + esc(gh.gh_user || 'GitHub User')) : '⚪ Belum login (bisa pakai kode 8-digit atau PAT di bawah)') + '</b></div>' +
-    (gh.auth_code ? ('<div class="code-big">' + esc(gh.auth_code) + '</div>' +
-      '<button class="btn-sm" onclick="copyAndOpenGh(\'' + esc(gh.auth_code) + '\',\'' + esc(gh.auth_url || 'https://github.com/login/device') + '\')">📋 Salin Kode &amp; Buka GitHub</button>') : '') +
+    '<div style="font-weight:700;font-size:13px;">1️⃣ Autentikasi GitHub (Kode 8-Digit)</div>' +
+    '<div class="muted" style="font-size:12px;">Status: <b>' + (gh.gh_logged_in ? ('✅ ' + esc(gh.gh_user || 'Login')) : '⚪ Belum login') + '</b></div>' +
+    (gh.auth_code ? ('<div class="code-big">' + esc(gh.auth_code) + '</div><button class="btn-sm" onclick="copyAndOpenGh(\'' + esc(gh.auth_code) + '\',\'' + esc(gh.auth_url || 'https://github.com/login/device') + '\')">📋 Salin Kode &amp; Buka GitHub</button>') : '') +
     '<button class="btn-sm btn-sec" onclick="startGhDeviceAuth()">🔑 Buat Kode 8-Digit Login GitHub</button></div>';
-
   h += '<div class="m-row" style="flex-direction:column;align-items:stretch;gap:8px;">' +
-    '<div style="font-weight:700;font-size:13px;">2️⃣ Tautkan Repository (Agar AI Agent Bisa Edit &amp; Push)</div>' +
+    '<div style="font-weight:700;font-size:13px;">2️⃣ Tautkan Repository</div>' +
     '<input id="ghRepoUrl" class="m-in" placeholder="https://github.com/username/nama-repo" value="' + esc(gh.repo_url || "") + '">' +
-    '<input id="ghPat" class="m-in" type="password" placeholder="GitHub Token / PAT (opsional jika sudah login kode 8-digit)">' +
-    '<button class="btn-sm" onclick="connectGhRepo()">🔗 Tautkan &amp; Clone Repository</button>' +
+    '<input id="ghPat" class="m-in" type="password" placeholder="GitHub Token / PAT (opsional)">' +
+    '<button class="btn-sm" onclick="connectGhRepo()">🔗 Tautkan &amp; Clone</button>' +
     '<div id="ghMsg" class="muted" style="font-size:12px;"></div></div>';
-
-  openModal("🐙 Tautkan & Kontrol Repo GitHub", h);
+  openModal("🐙 Repo GitHub", h);
 }
-
-async function startGhDeviceAuth(){
-  toast("⏳ Meminta kode 8-digit dari GitHub...");
-  const r = await api("/api/github/auth_start", {method:"POST", body:"{}"});
-  if (r.error) return alert(r.error);
-  await syncState(false);
-  openGithubModal();
-}
-function copyAndOpenGh(code, url){
-  try { navigator.clipboard.writeText(code); toast("📋 Kode " + code + " disalin!"); } catch(e){}
-  window.open(url, "_blank");
-}
+async function startGhDeviceAuth(){ toast("⏳ Meminta kode 8-digit..."); const r = await api("/api/github/auth_start", {method:"POST", body:"{}"}); if (r.error) return alert(r.error); await syncState(false); openGithubModal(); }
+function copyAndOpenGh(code, url){ copyText(code); window.open(url, "_blank"); }
 async function connectGhRepo(){
-  const repo_url = (document.getElementById("ghRepoUrl").value || "").trim();
-  const token = (document.getElementById("ghPat").value || "").trim();
-  const msg = document.getElementById("ghMsg");
-  if (!repo_url) return alert("Masukkan URL repository GitHub dulu.");
-  msg.innerHTML = '<span style="color:var(--amber);">⏳ Meng-clone repository ke Colab...</span>';
+  const repo_url = (document.getElementById("ghRepoUrl").value || "").trim(), token = (document.getElementById("ghPat").value || "").trim(), msg = document.getElementById("ghMsg");
+  if (!repo_url) return alert("Masukkan URL repo GitHub.");
+  msg.innerHTML = '<span style="color:var(--amber);">⏳ Meng-clone repo...</span>';
   const r = await api("/api/github/connect", {method:"POST", body:JSON.stringify({repo_url, token})});
   if (r.error) { msg.innerHTML = '<span style="color:var(--red);">❌ ' + esc(r.error) + '</span>'; return; }
-  toast("✅ Repo " + r.repo_name + " aktif untuk AI Agent!");
-  await syncState(false);
-  openGithubModal();
+  toast("✅ Repo " + r.repo_name + " aktif!"); await syncState(false); openGithubModal();
 }
-async function ghPushPrompt(){
-  const msg = prompt("Pesan commit Git:", "Update via Asisten Colab AI Agent");
-  if (msg === null) return;
-  await ghAction("push", msg || "Update via Asisten Colab");
-}
+async function ghPushPrompt(){ const m = prompt("Pesan commit:", "Update via Asisten Colab"); if (m !== null) await ghAction("push", m || "Update via Asisten Colab"); }
 async function ghAction(action, commit_msg=""){
   toast("⏳ Menjalankan git " + action + "...");
   const r = await api("/api/github/action", {method:"POST", body:JSON.stringify({action, commit_msg})});
   if (r.error) return alert("Git Error:\n" + r.error);
-  if (action === "diff") {
-    openModal("📄 Git Diff", '<pre class="term-out" style="max-height:68dvh;">' + esc(r.output || "(Tidak ada perubahan)") + '</pre>');
-    return;
-  }
-  toast("✅ " + (r.message || "Berhasil"));
-  await syncState(false);
-  openGithubModal();
+  if (action === "diff") { openModal("📄 Git Diff", '<pre class="term-out" style="max-height:68dvh;">' + esc(r.output || "(Tidak ada perubahan)") + '</pre>'); return; }
+  toast("✅ " + (r.message || "Berhasil")); await syncState(false); openGithubModal();
 }
 
 // ==================== TELEMETRY (AUTO-DETECT GPU/TPU/CPU) ====================
@@ -794,14 +925,13 @@ function renderTelemetry(t){
     up.textContent = "--:--:--"; accLbl.textContent = "Akselerator"; accVal.textContent = "Tidak tersambung"; accBar.style.width = "0%";
     sysVal.textContent = "-"; ramBar.style.width = "0%"; aiVal.textContent = apiProviders.length ? "API Key / Ollama Siap" : "-"; diskBar.style.width = "0%";
     tp.textContent = "Suhu: --"; clk.textContent = nowHm() + " WIB";
-    mini.textContent = apiProviders.length ? "☁️ Mode API Key / Ollama Siap" : "⚡ Asisten Colab v1.0.0";
+    mini.textContent = apiProviders.length ? "☁️ Mode API Key / Ollama Siap" : "⚡ Asisten Colab v1.1.0";
     return;
   }
   const atype = (t.accel_type || "CPU").toUpperCase();
   chip.textContent = atype + " • " + (t.accel_name || "Colab");
   chip.className = "hw-chip " + (atype === "TPU" ? "tpu" : (atype === "CPU" ? "cpu" : ""));
   up.textContent = "Up " + (t.uptime || "--");
-
   if (atype === "GPU") {
     accLbl.textContent = "GPU " + (t.accel_util || 0) + "% • VRAM";
     accVal.textContent = (t.vram_used || 0).toFixed(1) + "/" + (t.vram_tot || 0).toFixed(1) + "G (" + (t.vram_pct || 0) + "%)";
@@ -820,23 +950,27 @@ function renderTelemetry(t){
   mini.textContent = "⚡ " + (t.accel_name || atype) + (atype === "GPU" ? " (" + (t.vram_pct || 0) + "% VRAM)" : "") + " • " + (t.ai_split || "Aktif");
 }
 
-// ==================== API KEYS + OLLAMA BASE URL ====================
+// ==================== API KEYS + CLINE-STYLE OLLAMA CONFIG ====================
 const PROVIDER_PRESETS = {
-  ollama:     {name:"Ollama Server",  type:"ollama", baseUrl:"https://server-ollama-kamu.trycloudflare.com", models:"gemma4:12b, qwen3.5:9b", keyPh:"API Key Ollama (OPSIONAL — kosongkan jika tanpa key)"},
-  gemini:     {name:"Google Gemini",  type:"gemini", baseUrl:"https://generativelanguage.googleapis.com/v1beta", models:"gemini-2.5-flash, gemini-2.5-pro", keyPh:"API Key Gemini (AIza...)"},
-  openrouter: {name:"OpenRouter",     type:"openai", baseUrl:"https://openrouter.ai/api/v1", models:"deepseek/deepseek-r1:free, google/gemini-2.5-flash", keyPh:"API Key OpenRouter (sk-or-...)"},
-  groq:       {name:"Groq",           type:"openai", baseUrl:"https://api.groq.com/openai/v1", models:"llama-3.3-70b-versatile, qwen-qwq-32b", keyPh:"API Key Groq (gsk_...)"},
-  deepseek:   {name:"DeepSeek",       type:"openai", baseUrl:"https://api.deepseek.com/v1", models:"deepseek-reasoner, deepseek-chat", keyPh:"API Key DeepSeek (sk-...)"},
-  openai:     {name:"OpenAI",         type:"openai", baseUrl:"https://api.openai.com/v1", models:"gpt-4o-mini, gpt-4o", keyPh:"API Key OpenAI (sk-...)"},
-  custom:     {name:"Custom API",     type:"openai", baseUrl:"https://api.example.com/v1", models:"model-id-kamu", keyPh:"API Key (sk-...)"}
+  ollama:     {name:"Ollama",        type:"ollama", baseUrl:"http://127.0.0.1:11434", models:"qwen3:14b", keyPh:"Enter API Key (optional)", ctx:32768, timeout:300000},
+  gemini:     {name:"Google Gemini", type:"gemini", baseUrl:"https://generativelanguage.googleapis.com/v1beta", models:"gemini-2.5-flash, gemini-2.5-pro", keyPh:"API Key Gemini (AIza...)"},
+  openrouter: {name:"OpenRouter",    type:"openai", baseUrl:"https://openrouter.ai/api/v1", models:"deepseek/deepseek-r1:free, google/gemini-2.5-flash", keyPh:"API Key OpenRouter (sk-or-...)"},
+  groq:       {name:"Groq",          type:"openai", baseUrl:"https://api.groq.com/openai/v1", models:"llama-3.3-70b-versatile, qwen-qwq-32b", keyPh:"API Key Groq (gsk_...)"},
+  deepseek:   {name:"DeepSeek",      type:"openai", baseUrl:"https://api.deepseek.com/v1", models:"deepseek-reasoner, deepseek-chat", keyPh:"API Key DeepSeek (sk-...)"},
+  openai:     {name:"OpenAI",        type:"openai", baseUrl:"https://api.openai.com/v1", models:"gpt-4o-mini, gpt-4o", keyPh:"API Key OpenAI (sk-...)"},
+  custom:     {name:"Custom API",    type:"openai", baseUrl:"https://api.example.com/v1", models:"model-id-kamu", keyPh:"API Key (sk-...)"}
 };
 
+function isLocalLoopbackUrl(u){
+  return /^https?:\/\/(127\.0\.0\.1|localhost|0\.0\.0\.0)(:\d+)?(\/|$)/i.test((u || "").trim());
+}
+
 function openApiKeysModal(){
-  let h = '<div class="muted" style="font-size:12.5px;line-height:1.45;">Tambahkan <b>Ollama (Base URL tanpa /v1, API Key opsional)</b> atau API Key provider cloud mana pun. Semua model langsung muncul di dropdown atas.</div>';
-  h += '<div class="m-row" style="flex-direction:column;align-items:stretch;gap:7px;">';
-  h += '<div style="font-weight:700;font-size:13px;">＋ Tambah Provider / Ollama URL</div>';
-  h += '<select id="akPreset" class="m-sel" onchange="applyAkPreset(this.value)">' +
-       '<option value="ollama">🦙 Ollama Server (Base URL tanpa /v1 • Key Opsional)</option>' +
+  let h = '<div class="muted" style="font-size:12px;line-height:1.45;">Pengaturan Ollama dibuat sama seperti Cline (Base URL, API Key opsional, Model, Context Window, Timeout). Jika Base URL diisi <code>http://127.0.0.1:11434</code>, otomatis diteruskan ke Ollama di server Colab yang tersambung.</div>';
+  h += '<div class="m-row" style="flex-direction:column;align-items:stretch;gap:8px;">';
+  h += '<div style="font-weight:700;font-size:13px;">＋ Konfigurasi Provider</div>';
+  h += '<label class="m-lbl">API Provider</label><select id="akPreset" class="m-sel" onchange="applyAkPreset(this.value)">' +
+       '<option value="ollama">🦙 Ollama (Cline Style • Key Opsional)</option>' +
        '<option value="gemini">✨ Google Gemini (AI Studio)</option>' +
        '<option value="openrouter">🌐 OpenRouter</option>' +
        '<option value="groq">⚡ Groq</option>' +
@@ -844,9 +978,14 @@ function openApiKeysModal(){
        '<option value="openai">🤖 OpenAI</option>' +
        '<option value="custom">🔧 Custom OpenAI-Compatible</option></select>';
   h += '<input id="akName" class="m-in" placeholder="Label Provider">';
-  h += '<input id="akBase" class="m-in" placeholder="Base URL">';
-  h += '<input id="akKey" class="m-in" type="password" placeholder="API Key">';
-  h += '<input id="akModels" class="m-in" placeholder="Nama Model (pisahkan dengan koma)">';
+  h += '<label id="akUseBaseWrap" style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;"><input type="checkbox" id="akUseBase" checked onchange="toggleAkBase(this.checked)"> Use custom base URL</label>';
+  h += '<input id="akBase" class="m-in" placeholder="http://127.0.0.1:11434 atau https://...">';
+  h += '<input id="akKey" class="m-in" type="password" placeholder="Enter API Key (optional)">';
+  h += '<label class="m-lbl">Model (pisahkan koma jika lebih dari 1)</label><input id="akModels" class="m-in" placeholder="qwen3:14b">';
+  h += '<div id="akOllamaExtra" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+       '<div><label class="m-lbl">Model Context Window</label><input id="akCtx" class="m-in" type="number" value="32768" placeholder="32768"></div>' +
+       '<div><label class="m-lbl">Request Timeout (ms)</label><input id="akTimeout" class="m-in" type="number" value="300000" placeholder="300000"></div>' +
+       '</div>';
   h += '<button class="btn-sm" onclick="addApiProvider()">Simpan Provider</button></div>';
 
   h += '<div class="d-sec">Provider Tersimpan (' + apiProviders.length + ')</div>';
@@ -854,20 +993,36 @@ function openApiKeysModal(){
     apiProviders.map((p, idx) =>
       '<div class="m-row"><div style="min-width:0;flex:1;">' +
       '<b>' + (p.type === "ollama" ? "🦙 " : "☁️ ") + esc(p.name) + '</b> <span class="muted" style="font-size:11px;">(' + esc(p.type) + (p.apiKey ? ' • key' : ' • no-key') + ')</span>' +
-      '<div class="muted" style="font-size:11px;word-break:break-all;">' + esc(p.baseUrl) + '</div>' +
+      '<div class="muted" style="font-size:11px;word-break:break-all;">' + esc(p.baseUrl) + (p.type === "ollama" ? (' • ctx:' + (p.contextWindow||32768)) : '') + '</div>' +
       '<div class="muted" style="font-size:11.5px;word-break:break-all;">' + esc((p.models||[]).join(", ")) + '</div>' +
       '</div><button class="btn-sm btn-red" onclick="delApiProvider(' + idx + ')">Hapus</button></div>'
     ).join("");
-  openModal("🔑 API Keys & Ollama URL", h);
+  openModal("🔑 Configure Provider & Ollama", h);
   applyAkPreset("ollama");
+}
+
+function toggleAkBase(checked){
+  const el = document.getElementById("akBase");
+  if (!el) return;
+  el.disabled = !checked;
+  if (!checked) el.value = "http://127.0.0.1:11434";
 }
 
 function applyAkPreset(k){
   const p = PROVIDER_PRESETS[k] || PROVIDER_PRESETS.custom;
+  const isOl = p.type === "ollama";
   document.getElementById("akName").value = p.name;
+  document.getElementById("akBase").disabled = false;
   document.getElementById("akBase").value = p.baseUrl;
   document.getElementById("akKey").placeholder = p.keyPh || "API Key";
   document.getElementById("akModels").value = p.models;
+  document.getElementById("akUseBaseWrap").style.display = isOl ? "flex" : "none";
+  document.getElementById("akUseBase").checked = true;
+  document.getElementById("akOllamaExtra").style.display = isOl ? "grid" : "none";
+  if (isOl) {
+    document.getElementById("akCtx").value = p.ctx || 32768;
+    document.getElementById("akTimeout").value = p.timeout || 300000;
+  }
 }
 
 function addApiProvider(){
@@ -875,16 +1030,21 @@ function addApiProvider(){
   const type = (PROVIDER_PRESETS[presetKey] || {}).type || "openai";
   const name = (document.getElementById("akName").value || "").trim() || "Provider AI";
   let baseUrl = (document.getElementById("akBase").value || "").trim().replace(/\/+$/, "");
-  if (type === "ollama") baseUrl = baseUrl.replace(/\/v1$/i, "");
+  if (type === "ollama") {
+    if (!baseUrl) baseUrl = "http://127.0.0.1:11434";
+    baseUrl = baseUrl.replace(/\/v1$/i, "");
+  }
   const apiKey = (document.getElementById("akKey").value || "").trim();
   const models = (document.getElementById("akModels").value || "").split(",").map(s => s.trim()).filter(Boolean);
+  const contextWindow = Math.max(2048, parseInt(document.getElementById("akCtx").value || "32768", 10));
+  const timeoutMs = Math.max(15000, parseInt(document.getElementById("akTimeout").value || "300000", 10));
   if (!baseUrl || !models.length) return alert("Isi Base URL dan minimal 1 Nama Model.");
   if (type !== "ollama" && !apiKey) return alert("API Key wajib diisi untuk provider " + name + ".");
-  apiProviders.push({id: genId(), name, type, baseUrl, apiKey, models});
+  apiProviders.push({id: genId(), name, type, baseUrl, apiKey, models, contextWindow, timeoutMs});
   saveJSON("colab_ai_providers", apiProviders);
   document.getElementById("modelSelect").dataset.sig = "";
   rebuildModelDropdown();
-  toast("✅ " + name + " ditambahkan ke daftar model!");
+  toast("✅ " + name + " tersimpan!");
   openApiKeysModal();
 }
 
@@ -904,26 +1064,20 @@ function findCloudProvider(modelVal){
   return prov ? {provider: prov, modelId: parts.slice(2).join("::")} : null;
 }
 
-// ==================== PERSONA & SKILLS ====================
+// ==================== PERSONA, SKILLS & TOKEN ====================
 function openPersonaModal(){
   const cur = (cachedState && typeof cachedState.persona === "string") ? cachedState.persona : localPersona;
-  const h =
-    '<div class="muted" style="font-size:12.5px;">Otomatis diterapkan pada setiap chat Colab, AI Agent, Ollama URL, maupun API Key Cloud.</div>' +
+  const h = '<div class="muted" style="font-size:12.5px;">Otomatis dimuat di setiap chat (Colab, Ollama, AI Agent, &amp; API Key).</div>' +
     '<textarea id="personaTa" class="m-ta" style="min-height:170px;">' + esc(cur) + '</textarea>' +
-    '<div style="display:flex;gap:8px;justify-content:flex-end;">' +
-    '<button class="btn-sm btn-sec" onclick="resetPersonaDef()">Default</button>' +
-    '<button class="btn-sm" onclick="savePersona()">Simpan Aturan</button></div>';
+    '<div style="display:flex;gap:8px;justify-content:flex-end;"><button class="btn-sm btn-sec" onclick="resetPersonaDef()">Default</button><button class="btn-sm" onclick="savePersona()">Simpan</button></div>';
   openModal("🧠 Personalisasi AI", h);
 }
-function resetPersonaDef(){
-  document.getElementById("personaTa").value = "Kamu adalah asisten AI penalaran tinggi yang cerdas, jujur, ramah, dan terstruktur. Balas dalam bahasa Indonesia yang rapi menggunakan Markdown.";
-}
+function resetPersonaDef(){ document.getElementById("personaTa").value = "Kamu adalah asisten AI penalaran tinggi yang cerdas, jujur, ramah, dan terstruktur. Balas dalam bahasa Indonesia yang rapi menggunakan Markdown."; }
 async function savePersona(){
   const val = (document.getElementById("personaTa").value || "").trim();
   localPersona = val; localStorage.setItem("colab_ai_persona", val);
   if (serverOnline) { try { await api("/api/persona", {method:"POST", body:JSON.stringify({persona: val})}); } catch(e){} }
-  toast("✅ Personalisasi tersimpan"); closeModal();
-  if (serverOnline) syncState(false);
+  toast("✅ Personalisasi tersimpan"); closeModal(); if (serverOnline) syncState(false);
 }
 
 function getActiveSkillsList(){ return (cachedState && Array.isArray(cachedState.skills)) ? cachedState.skills : localSkills; }
@@ -931,33 +1085,27 @@ function buildActiveSkillsText(){ return getActiveSkillsList().filter(s => s.ena
 
 function openSkillsModal(){
   const list = getActiveSkillsList();
-  let h = '<div class="muted" style="font-size:12.5px;">Toggle ON/OFF skill ala Cline. Skill yang ON otomatis dipakai Chat AI &amp; AI Agent (<code>.clinerules/</code>).</div>';
+  let h = '<div class="muted" style="font-size:12.5px;">Toggle ON/OFF skill ala Cline. Skill yang ON otomatis dipakai Chat AI &amp; AI Agent.</div>';
   h += list.map(s =>
     '<div class="m-row"><div style="min-width:0;flex:1;"><b>🧩 ' + esc(s.name) + '</b>' +
     '<div class="muted" style="font-size:11.5px;">' + esc(s.desc || s.content.slice(0, 70)) + '</div></div>' +
-    '<div style="display:flex;align-items:center;gap:8px;">' +
-    '<label class="switch"><input type="checkbox" ' + (s.enabled ? 'checked' : '') + ' onchange="toggleSkill(\'' + esc(s.id) + '\', this.checked)"><span class="slider"></span></label>' +
+    '<div style="display:flex;align-items:center;gap:8px;"><label class="switch"><input type="checkbox" ' + (s.enabled ? 'checked' : '') + ' onchange="toggleSkill(\'' + esc(s.id) + '\', this.checked)"><span class="slider"></span></label>' +
     '<button class="sess-del" onclick="deleteSkill(\'' + esc(s.id) + '\')">🗑</button></div></div>'
   ).join("");
-  h += '<div class="m-row" style="flex-direction:column;align-items:stretch;gap:7px;">' +
-       '<div style="font-weight:700;font-size:13px;">＋ Tambah Skill Baru</div>' +
-       '<input id="skName" class="m-in" placeholder="Nama Skill">' +
-       '<input id="skDesc" class="m-in" placeholder="Deskripsi singkat">' +
+  h += '<div class="m-row" style="flex-direction:column;align-items:stretch;gap:7px;"><div style="font-weight:700;font-size:13px;">＋ Tambah Skill Baru</div>' +
+       '<input id="skName" class="m-in" placeholder="Nama Skill"><input id="skDesc" class="m-in" placeholder="Deskripsi singkat">' +
        '<textarea id="skBody" class="m-ta" placeholder="Instruksi skill atau URL raw.githubusercontent.com/... (.md)"></textarea>' +
        '<button class="btn-sm" onclick="addSkill()">Pasang Skill</button></div>';
   openModal("🧩 Skills AI (Cline Style)", h);
 }
 async function toggleSkill(id, enabled){
   localSkills = getActiveSkillsList().map(s => s.id === id ? Object.assign({}, s, {enabled}) : s);
-  saveJSON("colab_ai_skills", localSkills);
-  if (cachedState && cachedState.skills) cachedState.skills = localSkills;
+  saveJSON("colab_ai_skills", localSkills); if (cachedState) cachedState.skills = localSkills;
   if (serverOnline) { try { await api("/api/skills", {method:"POST", body:JSON.stringify({action:"toggle", id, enabled})}); } catch(e){} }
   toast(enabled ? "✅ Skill ON" : "⏸ Skill OFF");
 }
 async function addSkill(){
-  const name = (document.getElementById("skName").value || "").trim();
-  const desc = (document.getElementById("skDesc").value || "").trim();
-  const body = (document.getElementById("skBody").value || "").trim();
+  const name = (document.getElementById("skName").value || "").trim(), desc = (document.getElementById("skDesc").value || "").trim(), body = (document.getElementById("skBody").value || "").trim();
   if (!name || !body) return alert("Nama dan isi/URL skill wajib diisi.");
   const id = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 28) + "-" + Math.random().toString(36).slice(2, 5);
   if (serverOnline && /^https?:\/\//i.test(body)) {
@@ -966,29 +1114,23 @@ async function addSkill(){
     await syncState(false); toast("✅ Skill diimpor!"); openSkillsModal(); return;
   }
   const item = {id, name, desc: desc || "Custom skill", content: body, enabled: true};
-  localSkills = getActiveSkillsList().concat([item]);
-  saveJSON("colab_ai_skills", localSkills);
-  if (cachedState) cachedState.skills = localSkills;
+  localSkills = getActiveSkillsList().concat([item]); saveJSON("colab_ai_skills", localSkills); if (cachedState) cachedState.skills = localSkills;
   if (serverOnline) { try { await api("/api/skills", {method:"POST", body:JSON.stringify({action:"add", skill: item})}); } catch(e){} }
   toast("✅ Skill ditambahkan!"); openSkillsModal();
 }
 async function deleteSkill(id){
   if (!confirm("Hapus skill ini?")) return;
-  localSkills = getActiveSkillsList().filter(s => s.id !== id);
-  saveJSON("colab_ai_skills", localSkills);
-  if (cachedState) cachedState.skills = localSkills;
+  localSkills = getActiveSkillsList().filter(s => s.id !== id); saveJSON("colab_ai_skills", localSkills); if (cachedState) cachedState.skills = localSkills;
   if (serverOnline) { try { await api("/api/skills", {method:"POST", body:JSON.stringify({action:"delete", id})}); } catch(e){} }
   openSkillsModal();
 }
 
-// ==================== TOKEN USAGE & LIMIT ====================
 function getCurrentSessionObj(){
-  if (serverOnline && cachedState) {
+  if (serverOnline && cachedState && !activeExtJobs[currentSid]) {
     return {
       tokens: cachedState.session_tokens || {prompt:0,completion:0,total:0},
       settings: cachedState.session_settings || {max_output_tokens:4096, session_token_limit:32000},
-      allTotal: cachedState.total_all_tokens || 0,
-      sessions: cachedState.sessions || []
+      allTotal: cachedState.total_all_tokens || 0, sessions: cachedState.sessions || []
     };
   }
   const s = localSessions[currentSid] || {tokens:{prompt:0,completion:0,total:0}, max_output_tokens:4096, session_token_limit:32000};
@@ -996,39 +1138,26 @@ function getCurrentSessionObj(){
   return {
     tokens: s.tokens || {prompt:0,completion:0,total:0},
     settings: {max_output_tokens: s.max_output_tokens || 4096, session_token_limit: s.session_token_limit != null ? s.session_token_limit : 32000},
-    allTotal: all,
-    sessions: Object.values(localSessions).map(x => ({id:x.id, title:x.title, total_tokens:(x.tokens&&x.tokens.total)||0}))
+    allTotal: all, sessions: Object.values(localSessions).map(x => ({id:x.id, title:x.title, total_tokens:(x.tokens&&x.tokens.total)||0}))
   };
 }
 function openTokenModal(){
   const info = getCurrentSessionObj(), t = info.tokens, st = info.settings, lim = st.session_token_limit || 0;
   const pct = lim > 0 ? Math.min(100, Math.round((t.total / lim) * 100)) : 0;
-  let h =
-    '<div class="hw-card"><div class="hw-top"><span class="hw-chip">SESI AKTIF</span><b>' + t.total.toLocaleString("id-ID") + (lim ? ' / ' + lim.toLocaleString("id-ID") : '') + ' tok</b></div>' +
+  let h = '<div class="hw-card"><div class="hw-top"><span class="hw-chip">SESI AKTIF</span><b>' + t.total.toLocaleString("id-ID") + (lim ? ' / ' + lim.toLocaleString("id-ID") : '') + ' tok</b></div>' +
     (lim ? '<div class="hw-bar"><div class="hw-fill b" style="width:' + pct + '%"></div></div>' : '') +
     '<div class="hw-meta"><span>In: <b>' + t.prompt.toLocaleString("id-ID") + '</b></span><span>Out: <b>' + t.completion.toLocaleString("id-ID") + '</b></span><span>Total: <b>' + info.allTotal.toLocaleString("id-ID") + '</b></span></div></div>' +
-    '<div class="m-row" style="flex-direction:column;align-items:stretch;gap:8px;">' +
-    '<div style="font-weight:700;font-size:13px;">⚙️ Limit Token Chat Ini</div>' +
-    '<label class="muted" style="font-size:12px;">Maksimal Output per Jawaban:</label>' +
-    '<select id="limOutSel" class="m-sel">' + [512,1024,2048,4096,8192,16384].map(v => '<option value="' + v + '"' + (st.max_output_tokens==v?' selected':'') + '>' + v.toLocaleString("id-ID") + ' token</option>').join("") + '</select>' +
-    '<label class="muted" style="font-size:12px;">Batas Konteks Sesi (0 = Tanpa Batas):</label>' +
-    '<input id="limSessIn" class="m-in" type="number" min="0" step="1024" value="' + lim + '">' +
+    '<div class="m-row" style="flex-direction:column;align-items:stretch;gap:8px;"><div style="font-weight:700;font-size:13px;">⚙️ Limit Token Chat Ini</div>' +
+    '<label class="m-lbl">Maksimal Output per Jawaban:</label><select id="limOutSel" class="m-sel">' + [512,1024,2048,4096,8192,16384].map(v => '<option value="' + v + '"' + (st.max_output_tokens==v?' selected':'') + '>' + v.toLocaleString("id-ID") + ' token</option>').join("") + '</select>' +
+    '<label class="m-lbl">Batas Konteks Sesi (0 = Tanpa Batas):</label><input id="limSessIn" class="m-in" type="number" min="0" step="1024" value="' + lim + '">' +
     '<button class="btn-sm" onclick="saveTokenLimits()">Simpan Limit</button></div>';
-  h += '<div class="d-sec">Riwayat Token per Sesi</div>' +
-    (info.sessions || []).slice(0, 12).map(s => '<div class="m-row"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">💬 ' + esc(s.title) + '</span><b>' + Number(s.total_tokens||0).toLocaleString("id-ID") + ' tok</b></div>').join("");
+  h += '<div class="d-sec">Token per Sesi</div>' + (info.sessions || []).slice(0, 12).map(s => '<div class="m-row"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">💬 ' + esc(s.title) + '</span><b>' + Number(s.total_tokens||0).toLocaleString("id-ID") + ' tok</b></div>').join("");
   openModal("📊 Token Usage & Limit", h);
 }
 async function saveTokenLimits(){
-  const maxOut = parseInt(document.getElementById("limOutSel").value || "4096", 10);
-  const sessLim = Math.max(0, parseInt(document.getElementById("limSessIn").value || "0", 10));
-  if (localSessions[currentSid]) {
-    localSessions[currentSid].max_output_tokens = maxOut;
-    localSessions[currentSid].session_token_limit = sessLim;
-    saveJSON("colab_ai_local_sessions", localSessions);
-  }
-  if (serverOnline) {
-    try { await api("/api/sessions/settings", {method:"POST", body:JSON.stringify({session_id:currentSid, max_output_tokens:maxOut, session_token_limit:sessLim})}); await syncState(false); } catch(e){}
-  }
+  const maxOut = parseInt(document.getElementById("limOutSel").value || "4096", 10), sessLim = Math.max(0, parseInt(document.getElementById("limSessIn").value || "0", 10));
+  if (localSessions[currentSid]) { localSessions[currentSid].max_output_tokens = maxOut; localSessions[currentSid].session_token_limit = sessLim; saveJSON("colab_ai_local_sessions", localSessions); }
+  if (serverOnline) { try { await api("/api/sessions/settings", {method:"POST", body:JSON.stringify({session_id:currentSid, max_output_tokens:maxOut, session_token_limit:sessLim})}); await syncState(false); } catch(e){} }
   toast("✅ Limit token tersimpan"); closeModal();
 }
 
@@ -1047,16 +1176,12 @@ function openTerminalModal(){
     '<button class="tkey" onclick="tKey(\'~\')">~</button><button class="tkey" onclick="tKey(\'-\')">-</button>' +
     '<button class="tkey" onclick="tKey(\' && \')">&amp;&amp;</button>' +
     '<button class="tkey danger" onclick="killTermProc()">Ctrl+C</button><button class="tkey" onclick="clearTerm()">Clear</button></div>' +
-    '<div class="term-bar"><input id="termIn" class="term-in" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="ls -la, git status, nvidia-smi...">' +
+    '<div class="term-bar"><input id="termIn" class="term-in" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="ls -la, git status, ollama list...">' +
     '<button id="termRunBtn" class="btn-sm" onclick="runTermCmd()">Run</button></div></div>';
   openModal("💻 Terminal Colab", h, true);
   const out = document.getElementById("termOut"); out.scrollTop = out.scrollHeight;
   const inp = document.getElementById("termIn"); inp.focus();
-  inp.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") { e.preventDefault(); runTermCmd(); }
-    else if (e.key === "ArrowUp") { e.preventDefault(); tKey("UP"); }
-    else if (e.key === "ArrowDown") { e.preventDefault(); tKey("DOWN"); }
-  });
+  inp.addEventListener("keydown", (e) => { if (e.key==="Enter") { e.preventDefault(); runTermCmd(); } else if (e.key==="ArrowUp") { e.preventDefault(); tKey("UP"); } else if (e.key==="ArrowDown") { e.preventDefault(); tKey("DOWN"); } });
 }
 function tKey(k){
   const inp = document.getElementById("termIn"); if (!inp) return; inp.focus();
@@ -1067,24 +1192,16 @@ function tKey(k){
   if (k === "DOWN") { if (termHistIdx < termHistory.length - 1) { termHistIdx++; inp.value = termHistory[termHistIdx]; } else { termHistIdx = termHistory.length; inp.value = ""; } return; }
   if (k === "LEFT") { const p = Math.max(0, inp.selectionStart - 1); inp.setSelectionRange(p, p); return; }
   if (k === "RIGHT") { const p = Math.min(inp.value.length, inp.selectionStart + 1); inp.setSelectionRange(p, p); return; }
-  const ins = (k === "TAB") ? "  " : k;
-  const s = inp.selectionStart || 0, e = inp.selectionEnd || 0;
-  inp.value = inp.value.slice(0, s) + ins + inp.value.slice(e);
-  inp.setSelectionRange(s + ins.length, s + ins.length);
+  const ins = (k === "TAB") ? "  " : k, s = inp.selectionStart || 0, e = inp.selectionEnd || 0;
+  inp.value = inp.value.slice(0, s) + ins + inp.value.slice(e); inp.setSelectionRange(s + ins.length, s + ins.length);
 }
 function clearTerm(){ termLogs = ""; const o = document.getElementById("termOut"); if (o) o.textContent = ""; }
-async function killTermProc(){
-  try { await api("/api/term/kill", {method:"POST", body:"{}"}); } catch(e){}
-  termLogs += "\n^C\n"; const o = document.getElementById("termOut"); if (o) { o.textContent = termLogs; o.scrollTop = o.scrollHeight; }
-}
+async function killTermProc(){ try { await api("/api/term/kill", {method:"POST", body:"{}"}); } catch(e){} termLogs += "\n^C\n"; const o = document.getElementById("termOut"); if (o) { o.textContent = termLogs; o.scrollTop = o.scrollHeight; } }
 async function runTermCmd(){
-  const inp = document.getElementById("termIn"), btn = document.getElementById("termRunBtn");
-  const cmd = (inp.value || "").trim(); if (!cmd) return;
-  if (cmd === "clear") { clearTerm(); inp.value = ""; return; }
-  termHistory.push(cmd); if (termHistory.length > 60) termHistory.shift();
-  saveJSON("colab_ai_term_hist", termHistory); termHistIdx = termHistory.length; inp.value = "";
-  termLogs += `\n$ ${cmd}\n`;
-  const out = document.getElementById("termOut"); if (out) { out.textContent = termLogs; out.scrollTop = out.scrollHeight; }
+  const inp = document.getElementById("termIn"), btn = document.getElementById("termRunBtn"), cmd = (inp.value || "").trim();
+  if (!cmd) return; if (cmd === "clear") { clearTerm(); inp.value = ""; return; }
+  termHistory.push(cmd); if (termHistory.length > 60) termHistory.shift(); saveJSON("colab_ai_term_hist", termHistory); termHistIdx = termHistory.length; inp.value = "";
+  termLogs += `\n$ ${cmd}\n`; const out = document.getElementById("termOut"); if (out) { out.textContent = termLogs; out.scrollTop = out.scrollHeight; }
   if (btn) btn.disabled = true;
   try {
     const r = await api("/api/term", {method:"POST", body:JSON.stringify({cmd})});
@@ -1092,10 +1209,7 @@ async function runTermCmd(){
     termLogs += (r.output || "") + (r.output && !r.output.endsWith("\n") ? "\n" : "");
     if (termLogs.length > 25000) termLogs = termLogs.slice(-20000);
   } catch (e) { termLogs += `[ERR] ${e.message}\n`; }
-  finally {
-    if (btn) btn.disabled = false;
-    const o2 = document.getElementById("termOut"); if (o2) { o2.textContent = termLogs; o2.scrollTop = o2.scrollHeight; }
-  }
+  finally { if (btn) btn.disabled = false; const o2 = document.getElementById("termOut"); if (o2) { o2.textContent = termLogs; o2.scrollTop = o2.scrollHeight; } }
 }
 
 // ==================== CHAT MODES, ATTACHMENTS & MARKDOWN ====================
@@ -1103,16 +1217,9 @@ function setMode(m){
   currentMode = m;
   document.getElementById("mChat").classList.toggle("active", m === "chat");
   document.getElementById("mAgent").classList.toggle("active", m === "agent");
-  promptEl.placeholder = m === "chat"
-    ? "Tanya AI, kirim foto / file..."
-    : "Perintah AI Agent (buat file, edit repo GitHub, riset)...";
+  promptEl.placeholder = m === "chat" ? "Tanya AI, kirim foto / file..." : "Perintah AI Agent (buat file, edit repo GitHub, riset)...";
 }
-function toggleWeb(){
-  useWeb = !useWeb;
-  const el = document.getElementById("bWeb");
-  el.classList.toggle("active", useWeb);
-  el.textContent = useWeb ? "🌐 Web: ON" : "🌐 Web: OFF";
-}
+function toggleWeb(){ useWeb = !useWeb; const el = document.getElementById("bWeb"); el.classList.toggle("active", useWeb); el.textContent = useWeb ? "🌐 Web: ON" : "🌐 Web: OFF"; }
 function quickPrompt(txt, mode){ if (mode) setMode(mode); promptEl.value = txt; promptEl.focus(); }
 
 function addFiles(files){
@@ -1133,16 +1240,11 @@ function renderPending(){
   const bar = document.getElementById("pendingBar");
   if (!pendingFiles.length) { bar.classList.remove("show"); bar.innerHTML = ""; return; }
   bar.classList.add("show");
-  bar.innerHTML = pendingFiles.map((f, i) =>
-    '<div class="p-item">' + (f.preview ? '<img src="' + f.preview + '">' : '<span>📄</span>') +
-    '<span class="p-name">' + esc(f.name) + '</span><button class="p-del" onclick="removePending(' + i + ')">&times;</button></div>'
-  ).join("");
+  bar.innerHTML = pendingFiles.map((f, i) => '<div class="p-item">' + (f.preview ? '<img src="' + f.preview + '">' : '<span>📄</span>') + '<span class="p-name">' + esc(f.name) + '</span><button class="p-del" onclick="removePending(' + i + ')">&times;</button></div>').join("");
 }
 
-function copyCode(btn){
-  const code = btn.closest(".code-wrap").querySelector("code").textContent;
-  navigator.clipboard.writeText(code).then(() => { btn.textContent = "Tersalin ✓"; setTimeout(() => btn.textContent = "Salin", 1400); });
-}
+function copyCode(btn){ copyText(btn.closest(".code-wrap").querySelector("code").textContent, btn); }
+
 function renderMd(rawText, rawThink){
   let text = String(rawText || ""), thinks = [];
   if (rawThink && String(rawThink).trim()) thinks.push(String(rawThink).trim());
@@ -1176,6 +1278,18 @@ function renderMd(rawText, rawThink){
   return out;
 }
 
+function downloadInlineFile(msgIdx, fileIdx){
+  const m = renderedMessages[msgIdx];
+  const f = m && m.generated_files && m.generated_files[fileIdx];
+  if (!f || typeof f.inline_content !== "string") return;
+  const blob = new Blob([f.inline_content], {type: "text/plain;charset=utf-8"});
+  const u = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = u; a.download = f.name || "file.txt";
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(u), 3000);
+}
+
 function renderMsg(m, i){
   if (m.role === "user") {
     let atts = "";
@@ -1190,7 +1304,11 @@ function renderMsg(m, i){
       }).join("") + '</div>';
     }
     const bub = m.content ? '<div class="user-bubble">' + esc(m.content).replace(/\n/g, "<br>") + '</div>' : '';
-    return '<div class="msg user" id="m-' + i + '">' + atts + bub + '<div class="meta">' + esc((m.mode||"chat").toUpperCase()) + ' &bull; ' + esc(m.time||"") + '</div></div>';
+    return '<div class="msg user" id="m-' + i + '">' + atts + bub +
+      '<div class="meta">' +
+      '<button class="msg-copy" onclick="copyChatMsg(' + i + ', this)">📋 Salin</button>' +
+      '<span>' + esc((m.mode||"chat").toUpperCase()) + (m.time ? ' &bull; ' + esc(m.time) : '') + '</span>' +
+      '</div></div>';
   }
   let srcHtml = "";
   if (m.sources && m.sources.length) {
@@ -1199,17 +1317,26 @@ function renderMsg(m, i){
       (s.date ? ' <span class="muted">(' + esc(s.date) + ')</span>' : '') + '</div>').join("") + '</div></details>';
   }
   let genHtml = "";
-  if (m.generated_files && m.generated_files.length && API_BASE) {
-    genHtml = '<div class="gen-files">' + m.generated_files.map(f => {
-      const u = API_BASE + "/api/download?path=" + encodeURIComponent(f.path) + "&t=" + encodeURIComponent(TOKEN);
-      return '<a class="dl-chip" href="' + u + '" target="_blank">📥 Unduh ' + esc(f.name) + ' (' + f.size_kb + ' KB)</a>';
+  if (m.generated_files && m.generated_files.length) {
+    genHtml = '<div class="gen-files">' + m.generated_files.map((f, fi) => {
+      if (typeof f.inline_content === "string") {
+        return '<button class="dl-chip" onclick="downloadInlineFile(' + i + ',' + fi + ')">📥 Unduh ' + esc(f.name) + ' (' + f.size_kb + ' KB)</button>';
+      }
+      if (API_BASE) {
+        const u = API_BASE + "/api/download?path=" + encodeURIComponent(f.path) + "&t=" + encodeURIComponent(TOKEN);
+        return '<a class="dl-chip" href="' + u + '" target="_blank">📥 Unduh ' + esc(f.name) + ' (' + f.size_kb + ' KB)</a>';
+      }
+      return '';
     }).join("") + '</div>';
   }
   const tokStr = (m.tokens && m.tokens.total) ? (' &bull; ' + fmtTok(m.tokens.total) + ' tok') : '';
+  const stTag = (m.status && m.status !== "DONE" && m.status !== "RUNNING") ? (' &bull; ' + esc(m.status)) : '';
   return '<div class="msg assistant" id="m-' + i + '"><div class="ai-row"><div class="ai-ico">✨</div><div class="ai-col">' +
     srcHtml + '<div class="ai-body">' + renderMd(m.content, m.thinking) + '</div>' + genHtml +
-    '<div class="meta"><span>' + esc(m.model||"") + '</span>' + (m.time ? '<span>&bull; ' + esc(m.time) + '</span>' : '') + '<span>' + tokStr + '</span></div>' +
-    '</div></div></div>';
+    '<div class="meta">' +
+    '<button class="msg-copy" onclick="copyChatMsg(' + i + ', this)">📋 Salin</button>' +
+    '<span>' + esc(m.model||"") + (m.time ? ' &bull; ' + esc(m.time) : '') + tokStr + stTag + '</span>' +
+    '</div></div></div></div>';
 }
 
 // ==================== API HELPER & MODEL DROPDOWN ====================
@@ -1241,40 +1368,81 @@ function rebuildModelDropdown(){
 
   let h = "";
   if (instNames.length) h += '<optgroup label="⚡ Colab Lokal">' + instNames.map(n => '<option value="' + esc(n) + '"' + (n === pick ? ' selected' : '') + '>✅ ' + esc(n) + '</option>').join("") + '</optgroup>';
-  if (extOpts.length) h += '<optgroup label="🔑 API Key &amp; Ollama URL">' + extOpts.map(c => '<option value="' + esc(c.val) + '"' + (c.val === pick ? ' selected' : '') + '>' + esc(c.label) + '</option>').join("") + '</optgroup>';
+  if (extOpts.length) h += '<optgroup label="🔑 API Key &amp; Ollama">' + extOpts.map(c => '<option value="' + esc(c.val) + '"' + (c.val === pick ? ' selected' : '') + '>' + esc(c.label) + '</option>').join("") + '</optgroup>';
   if (presetIds.length) h += '<optgroup label="⬇️ Preset Colab (Auto-Unduh)">' + presetIds.map(n => '<option value="' + esc(n) + '"' + (n === pick ? ' selected' : '') + '>⬇️ ' + esc(n) + '</option>').join("") + '</optgroup>';
   if (!h) h = '<option value="">Pilih Colab / API Key...</option>';
   sel.innerHTML = h;
 }
 
-// ==================== SEND MESSAGE (COLAB + API KEY + OLLAMA BASE URL) ====================
-function ensureLocalSession(){
-  if (!currentSid || !localSessions[currentSid]) {
+// ==================== SEND MESSAGE (FIXED OLLAMA CLINE ROUTING + MULTI-BG) ====================
+function ensureLocalSession(sidForce){
+  const target = sidForce || currentSid;
+  if (!target || !localSessions[target]) {
     const keys = Object.keys(localSessions);
-    if (keys.length && !currentSid) currentSid = keys[keys.length - 1];
-    else {
-      currentSid = currentSid || genId();
-      localSessions[currentSid] = {id:currentSid, title:"Obrolan Baru", updated_at:nowHm(), messages:[], tokens:{prompt:0,completion:0,total:0}, max_output_tokens:4096, session_token_limit:32000};
+    let sid = target;
+    if (!sid && keys.length) sid = keys[keys.length - 1];
+    if (!sid || !localSessions[sid]) {
+      sid = sid || genId();
+      localSessions[sid] = {id:sid, title:"Obrolan Baru", updated_at:nowHm(), messages:[], tokens:{prompt:0,completion:0,total:0}, max_output_tokens:4096, session_token_limit:32000};
     }
-    localStorage.setItem("colab_ai_sid", currentSid);
+    if (!sidForce) { currentSid = sid; localStorage.setItem("colab_ai_sid", currentSid); }
     saveJSON("colab_ai_local_sessions", localSessions);
+    return localSessions[sid];
   }
-  return localSessions[currentSid];
+  return localSessions[target];
+}
+
+function extractInlineFileBlocks(text){
+  const files = [], rx = /```(?:file|filepath|save):([^\n`]+)\n([\s\S]*?)```/gi;
+  let m;
+  while ((m = rx.exec(text || "")) !== null) {
+    const rel = m[1].trim().replace(/^\/+/, "");
+    const body = m[2] || "";
+    const name = rel.split("/").pop() || "output.txt";
+    files.push({path: rel, name, size_kb: Math.max(0.1, Number((body.length / 1024).toFixed(1))), inline_content: body});
+  }
+  return files;
 }
 
 async function sendMsg(){
   const txt = promptEl.value.trim();
   if (!txt && !pendingFiles.length) return;
   const selModel = document.getElementById("modelSelect").value;
+  if (!selModel) { toast("Pilih dulu Server Colab atau tambahkan API Key / Ollama"); return; }
+
   const ext = findCloudProvider(selModel);
 
-  if (ext && currentMode === "chat") {
-    await sendExternalMsg(ext.provider, ext.modelId, txt, pendingFiles.slice());
+  // FIX UTAMA: Jika Ollama dengan Base URL 127.0.0.1/localhost & Colab online -> kirim NAMA MODEL BERSIH ke Colab!
+  let colabCleanModel = selModel;
+  let routeViaColab = false;
+
+  if (ext) {
+    if (ext.provider.type === "ollama" && isLocalLoopbackUrl(ext.provider.baseUrl)) {
+      if (serverOnline) {
+        routeViaColab = true;
+        colabCleanModel = ext.modelId; // BERSIH (mis. "qwen3:14b"), BUKAN "api::...::qwen3:14b"!
+      } else {
+        alert("Base URL Ollama kamu adalah " + ext.provider.baseUrl + " (localhost).\n\nUntuk memakai Ollama di Colab, sambungkan dulu Server Colab lewat tombol 🔗 di kanan atas, atau ganti Base URL Ollama ke URL publik (Cloudflare/Ngrok).");
+        return;
+      }
+    } else {
+      // Provider eksternal (Cloud API Key atau Public Ollama URL) — jalan mandiri & mendukung multi-background!
+      await sendExternalMsg(ext.provider, ext.modelId, txt, pendingFiles.slice(), currentMode === "agent");
+      return;
+    }
+  } else {
+    routeViaColab = true;
+  }
+
+  if (!routeViaColab || !serverOnline) {
+    toast("Hubungkan Server Colab (🔗) atau pilih model API Key / Ollama");
     return;
   }
-  if (!serverOnline) {
-    if (ext) { toast("ℹ️ Mode AI Agent butuh server Colab aktif. Beralih ke Chat AI untuk API Key/Ollama."); return; }
-    toast("Pilih dulu Server Colab (🔗) atau tambah API Key (🔑)");
+
+  if (colabRunningSid && cachedState && cachedState.status === "RUNNING" && colabRunningSid !== currentSid) {
+    if (confirm("Server Colab masih mengerjakan tugas di Background (" + (colabRunningModel || "AI") + "). Buka tugas tersebut ke Foreground? (Atau klik Batal dan pilih model API Key Cloud untuk jalan paralel)")) {
+      openBgToForeground(colabRunningSid);
+    }
     return;
   }
 
@@ -1284,52 +1452,73 @@ async function sendMsg(){
     const r = await api("/api/chat", {
       method: "POST",
       body: JSON.stringify({
-        session_id: currentSid, prompt: txt, mode: currentMode, model: selModel,
+        session_id: currentSid, prompt: txt, mode: currentMode, model: colabCleanModel,
         use_web: useWeb, persona: localPersona, active_skills_text: buildActiveSkillsText(),
-        max_output_tokens: tokCfg.max_output_tokens, session_token_limit: tokCfg.session_token_limit,
+        max_output_tokens: tokCfg.max_output_tokens,
+        session_token_limit: (ext && ext.provider.contextWindow) ? Math.min(tokCfg.session_token_limit || 999999, ext.provider.contextWindow) : tokCfg.session_token_limit,
         attachments: pendingFiles.map(f => ({name: f.name, mime: f.mime, data_b64: f.data_b64}))
       })
     });
     if (r.error) { alert(r.error); document.getElementById("btnSend").disabled = false; return; }
     currentSid = r.session_id;
+    colabRunningSid = currentSid;
+    colabRunningModel = colabCleanModel;
     localStorage.setItem("colab_ai_sid", currentSid);
     promptEl.value = ""; promptEl.style.height = "36px";
     pendingFiles = []; renderPending();
-    syncState(true);
+    await syncState(true);
+    updateBackgroundUI();
   } catch (e) {
     alert("Gagal kirim: " + e.message);
     document.getElementById("btnSend").disabled = false;
   }
 }
 
-async function sendExternalMsg(prov, modelId, promptText, atts){
-  if (cloudRunning) return;
-  const sess = ensureLocalSession();
+async function sendExternalMsg(prov, modelId, promptText, atts, isAgentMode){
+  const sid = ensureLocalSession().id;
+  if (activeExtJobs[sid]) { toast("Chat ini masih berjalan. Pindahkan ke Background untuk mulai chat lain."); return; }
+
+  const sess = localSessions[sid];
   if (sess.title === "Obrolan Baru") sess.title = (promptText || (atts[0] && atts[0].name) || "Chat").slice(0, 34);
 
-  const userMsg = {role:"user", content:promptText, mode:prov.type, time:nowHm(), attachments:atts.map(f=>({name:f.name,is_image:!!f.preview,preview:f.preview||""}))};
-  const aiMsg = {role:"assistant", content:"", thinking:"", sources:[], mode:prov.type, model:prov.name + " • " + modelId, status:"RUNNING", time:"", tokens:{prompt:0,completion:0,total:0}};
+  const userMsg = {role:"user", content:promptText, mode:isAgentMode ? "agent" : prov.type, time:nowHm(), attachments:atts.map(f=>({name:f.name,is_image:!!f.preview,preview:f.preview||""}))};
+  const aiMsg = {role:"assistant", content:"", thinking:"", sources:[], generated_files:[], mode:isAgentMode ? "agent" : prov.type, model:prov.name + " • " + modelId, status:"RUNNING", time:"", tokens:{prompt:0,completion:0,total:0}};
   sess.messages.push(userMsg, aiMsg);
   const aIdx = sess.messages.length - 1;
   promptEl.value = ""; promptEl.style.height = "36px"; pendingFiles = []; renderPending();
 
-  cloudRunning = true; cloudAbortCtrl = new AbortController();
-  updateRunningUi(true, "RUNNING"); lastSig = ""; renderChatFromMessages(sess.messages, true);
+  const abortCtrl = new AbortController();
+  const timeoutMs = Number(prov.timeoutMs || 300000);
+  const timeoutId = setTimeout(() => { try { abortCtrl.abort(); } catch(e){} }, timeoutMs);
+  activeExtJobs[sid] = {abortCtrl, model: prov.name + " • " + modelId, title: sess.title, status: "RUNNING"};
+
+  const refreshIfForeground = () => {
+    if (currentSid === sid) {
+      updateRunningUi(true, "RUNNING");
+      renderChatFromMessages(sess.messages, true);
+      updateBackgroundUI();
+    }
+  };
+  lastSig = "";
+  refreshIfForeground();
 
   const nowDateStr = new Date().toLocaleString("id-ID", {weekday:"long", day:"numeric", month:"long", year:"numeric", hour:"2-digit", minute:"2-digit"});
   let sysPrompt = localPersona + "\nWaktu saat ini: " + nowDateStr + " WIB.";
   const skTxt = buildActiveSkillsText();
   if (skTxt) sysPrompt += "\n\n# Active Skills\n" + skTxt;
+  if (isAgentMode) {
+    sysPrompt += "\n\n# MODE AI AGENT PEMBUAT FILE\nSetiap kali kamu membuat file untuk user, WAJIB bungkus isi file utuh di dalam blok:\n```filepath:nama_file.ext\n<isi file utuh>\n```\nSistem akan otomatis memunculkan tombol Unduh di chat.";
+  }
 
   let webExtra = "";
   if (useWeb && promptText) {
-    aiMsg.content = "🌐 Sedang mencari informasi terbaru di internet...";
-    renderChatFromMessages(sess.messages, true);
+    aiMsg.content = "🌐 Mencari informasi terbaru di internet...";
+    refreshIfForeground();
     if (serverOnline) {
       try {
         const ws = await api("/api/websearch", {method:"POST", body:JSON.stringify({query: promptText})});
         if (ws.results_text) {
-          webExtra = "\n\n### Hasil Pencarian Internet Real-Time:\n" + ws.results_text + "\n\nGunakan hasil web di atas untuk menjawab akurat dan sertakan sumbernya.";
+          webExtra = "\n\n### DATA PENCARIAN WEB REAL-TIME (" + nowDateStr + " WIB):\n" + ws.results_text + "\n\nJawab langsung berdasarkan data web real-time di atas dan sertakan sumbernya.";
           aiMsg.sources = ws.sources || [];
         }
       } catch(e){}
@@ -1353,19 +1542,20 @@ async function sendExternalMsg(prov, modelId, promptText, atts){
 
   try {
     if (prov.type === "ollama") {
-      // Native Ollama /api/chat (Base URL tanpa /v1, API key opsional)
       const cleanBase = prov.baseUrl.replace(/\/+$/, "").replace(/\/v1$/i, "");
       const headers = {"Content-Type": "application/json"};
       if (prov.apiKey) headers["Authorization"] = "Bearer " + prov.apiKey;
       const uObj = {role: "user", content: fullUserTxt};
       if (imgAtts.length) uObj.images = imgAtts.map(im => im.data_b64);
       const msgs = [{role:"system", content: sysPrompt}].concat(kept, [uObj]);
+      const optsObj = {num_predict: maxOut};
+      if (prov.contextWindow) optsObj.num_ctx = Number(prov.contextWindow);
 
       const res = await fetch(cleanBase + "/api/chat", {
-        method: "POST", signal: cloudAbortCtrl.signal, headers,
-        body: JSON.stringify({model: modelId, messages: msgs, stream: true, options: {num_predict: maxOut}})
+        method: "POST", signal: abortCtrl.signal, headers,
+        body: JSON.stringify({model: modelId, messages: msgs, stream: true, options: optsObj})
       });
-      if (!res.ok) throw new Error("HTTP " + res.status + ": " + (await res.text()).slice(0, 200));
+      if (!res.ok) throw new Error("HTTP " + res.status + ": " + (await res.text()).slice(0, 220));
       const reader = res.body.getReader(), dec = new TextDecoder();
       let buf = "";
       while (true) {
@@ -1382,7 +1572,7 @@ async function sendExternalMsg(prov, modelId, promptText, atts){
             if (ev.done) { pTok = ev.prompt_eval_count || pTok; cTok = ev.eval_count || cTok; }
           } catch(e) { if (e.message && !e.message.includes("JSON")) throw e; }
         }
-        renderChatFromMessages(sess.messages, true);
+        refreshIfForeground();
       }
       if (!cTok) cTok = Math.max(1, Math.ceil((aiMsg.content.length + aiMsg.thinking.length) / 4));
     } else if (prov.type === "gemini") {
@@ -1391,7 +1581,7 @@ async function sendExternalMsg(prov, modelId, promptText, atts){
       for (const im of imgAtts) userParts.push({inlineData: {mimeType: im.mime || "image/jpeg", data: im.data_b64}});
       contents.push({role: "user", parts: userParts});
       const res = await fetch(prov.baseUrl + "/models/" + encodeURIComponent(modelId) + ":generateContent?key=" + encodeURIComponent(prov.apiKey), {
-        method: "POST", signal: cloudAbortCtrl.signal, headers: {"Content-Type": "application/json"},
+        method: "POST", signal: abortCtrl.signal, headers: {"Content-Type": "application/json"},
         body: JSON.stringify({systemInstruction: {parts: [{text: sysPrompt}]}, contents, generationConfig: {maxOutputTokens: maxOut}})
       });
       const data = await res.json();
@@ -1409,7 +1599,7 @@ async function sendExternalMsg(prov, modelId, promptText, atts){
         msgs.push({role:"user", content: uContent});
       } else msgs.push({role:"user", content: fullUserTxt});
       const res = await fetch(prov.baseUrl + "/chat/completions", {
-        method: "POST", signal: cloudAbortCtrl.signal,
+        method: "POST", signal: abortCtrl.signal,
         headers: {"Content-Type": "application/json", "Authorization": "Bearer " + prov.apiKey},
         body: JSON.stringify({model: modelId, messages: msgs, max_tokens: maxOut, stream: true})
       });
@@ -1430,32 +1620,54 @@ async function sendExternalMsg(prov, modelId, promptText, atts){
             if (ev.usage) { pTok = ev.usage.prompt_tokens || pTok; cTok = ev.usage.completion_tokens || cTok; }
           } catch(e){}
         }
-        renderChatFromMessages(sess.messages, true);
+        refreshIfForeground();
       }
       if (!cTok) cTok = Math.max(1, Math.ceil((aiMsg.content.length + aiMsg.thinking.length) / 4));
     }
+    if (isAgentMode) aiMsg.generated_files = extractInlineFileBlocks(aiMsg.content);
     aiMsg.status = "DONE";
   } catch (e) {
-    if (e.name === "AbortError") { aiMsg.status = "STOPPED"; if (!aiMsg.content) aiMsg.content = "(Dihentikan)"; }
+    if (e.name === "AbortError") { aiMsg.status = "STOPPED"; if (!aiMsg.content) aiMsg.content = "(Dihentikan / Timeout)"; }
     else { aiMsg.status = "ERROR"; aiMsg.content = "⚠️ Gagal memanggil " + prov.name + " (`" + modelId + "`):\n```\n" + e.message + "\n```"; }
   } finally {
+    clearTimeout(timeoutId);
+    delete activeExtJobs[sid];
     aiMsg.time = nowHm();
     aiMsg.tokens = {prompt: pTok, completion: cTok, total: pTok + cTok};
     sess.tokens = sess.tokens || {prompt:0,completion:0,total:0};
     sess.tokens.prompt += pTok; sess.tokens.completion += cTok; sess.tokens.total += (pTok + cTok);
-    sess.updated_at = nowHm(); saveJSON("colab_ai_local_sessions", localSessions);
-    cloudRunning = false; cloudAbortCtrl = null;
-    updateRunningUi(false, serverOnline ? "DONE" : "CLOUD");
-    renderChatFromMessages(sess.messages, true); updateTokenPill();
+    sess.updated_at = nowHm();
+    saveJSON("colab_ai_local_sessions", localSessions);
+
+    // Update status jika ada di background
+    const bgItem = bgTasks.find(t => t.sid === sid);
+    if (bgItem) {
+      bgItem.status = aiMsg.status;
+      if (currentSid !== sid) toast((aiMsg.status === "DONE" ? "✅ Selesai di BG: " : "⚠️ BG Error: ") + bgItem.title);
+    }
+
+    if (currentSid === sid) {
+      updateRunningUi(false, aiMsg.status === "ERROR" ? "ERROR" : (serverOnline ? "DONE" : "CLOUD"));
+      lastSig = ""; lastMsgCount = -1;
+      renderChatFromMessages(sess.messages, true);
+      updateTokenPill();
+    }
+    updateBackgroundUI();
+
     if (serverOnline) {
-      try { await api("/api/sessions/append_cloud", {method:"POST", body:JSON.stringify({session_id:currentSid, title:sess.title, user_msg:Object.assign({},userMsg,{attachments:userMsg.attachments.map(a=>({name:a.name,is_image:a.is_image}))}), assistant_msg:aiMsg})}); } catch(e){}
+      try {
+        await api("/api/sessions/append_cloud", {
+          method:"POST",
+          body:JSON.stringify({session_id:sid, title:sess.title, user_msg:Object.assign({},userMsg,{attachments:userMsg.attachments.map(a=>({name:a.name,is_image:a.is_image}))}), assistant_msg:Object.assign({},aiMsg,{generated_files:[]})})
+        });
+      } catch(e){}
     }
   }
 }
 
 async function stopJob(){
-  if (cloudRunning && cloudAbortCtrl) { cloudAbortCtrl.abort(); return; }
-  if (serverOnline) { try { await api("/api/stop", {method:"POST", body:"{}"}); } catch(e){} syncState(true); }
+  if (activeExtJobs[currentSid]) { try { activeExtJobs[currentSid].abortCtrl.abort(); } catch(e){} return; }
+  if (serverOnline && colabRunningSid === currentSid) { try { await api("/api/stop", {method:"POST", body:"{}"}); } catch(e){} syncState(true); }
 }
 
 // ==================== SESSIONS, MODELS & WORKSPACE ====================
@@ -1466,21 +1678,38 @@ async function createSession(){
   if (serverOnline) {
     try {
       const r = await api("/api/sessions/new", {method:"POST", body:"{}"});
-      if (r.session_id) { currentSid = r.session_id; localStorage.setItem("colab_ai_sid", currentSid); lastSig = ""; lastMsgCount = -1; syncState(true); return; }
+      if (r.session_id) {
+        currentSid = r.session_id;
+        localSessions[currentSid] = {id:currentSid, title:"Obrolan Baru", updated_at:nowHm(), messages:[], tokens:{prompt:0,completion:0,total:0}, max_output_tokens:4096, session_token_limit:32000};
+        saveJSON("colab_ai_local_sessions", localSessions);
+        localStorage.setItem("colab_ai_sid", currentSid);
+        lastSig = ""; lastMsgCount = -1;
+        await syncState(true);
+        updateBackgroundUI();
+        return;
+      }
     } catch(e){}
   }
-  currentSid = nid; localStorage.setItem("colab_ai_sid", currentSid); lastSig = ""; lastMsgCount = -1; renderAllLocal();
+  currentSid = nid; localStorage.setItem("colab_ai_sid", currentSid); lastSig = ""; lastMsgCount = -1;
+  renderAllLocal(); updateBackgroundUI();
 }
-function selectSession(sid){ currentSid = sid; localStorage.setItem("colab_ai_sid", sid); lastSig = ""; lastMsgCount = -1; closeDrawer(); if (serverOnline) syncState(true); else renderAllLocal(); }
+function selectSession(sid){
+  bgTasks = bgTasks.filter(t => t.sid !== sid);
+  currentSid = sid; localStorage.setItem("colab_ai_sid", sid); lastSig = ""; lastMsgCount = -1;
+  closeDrawer(); updateBackgroundUI();
+  if (activeExtJobs[sid] || !serverOnline) renderAllLocal(); else syncState(true);
+}
 async function deleteSession(ev, sid){
   ev.stopPropagation(); if (!confirm("Hapus obrolan ini?")) return;
+  bgTasks = bgTasks.filter(t => t.sid !== sid);
+  if (activeExtJobs[sid]) { try { activeExtJobs[sid].abortCtrl.abort(); } catch(e){} delete activeExtJobs[sid]; }
   delete localSessions[sid]; saveJSON("colab_ai_local_sessions", localSessions);
   if (serverOnline) {
     const r = await api("/api/sessions/delete", {method:"POST", body:JSON.stringify({session_id: sid})});
     if (r.active_session_id) { currentSid = r.active_session_id; localStorage.setItem("colab_ai_sid", currentSid); }
-    lastSig = ""; lastMsgCount = -1; syncState(true); return;
+    lastSig = ""; lastMsgCount = -1; syncState(true); updateBackgroundUI(); return;
   }
-  currentSid = Object.keys(localSessions)[0] || ""; localStorage.setItem("colab_ai_sid", currentSid); lastSig = ""; lastMsgCount = -1; renderAllLocal();
+  currentSid = Object.keys(localSessions)[0] || ""; localStorage.setItem("colab_ai_sid", currentSid); lastSig = ""; lastMsgCount = -1; renderAllLocal(); updateBackgroundUI();
 }
 function openModelsModal(){
   if (!serverOnline || !cachedState) { toast("⚠️ Hubungkan server Colab dulu."); openServerModal(); return; }
@@ -1525,32 +1754,33 @@ function updateTokenPill(){
 }
 
 function renderChatFromMessages(msgs, forceScroll){
+  renderedMessages = msgs || [];
   const area = document.getElementById("chatArea");
   const atBottom = forceScroll || (area.scrollHeight - area.scrollTop - area.clientHeight) < 90;
-  const last = msgs.length ? msgs[msgs.length - 1] : null;
-  if (!msgs.length) {
+  const last = renderedMessages.length ? renderedMessages[renderedMessages.length - 1] : null;
+  if (!renderedMessages.length) {
     lastMsgCount = 0;
     area.innerHTML =
       '<div class="welcome">' +
-      '<span class="ver-pill">Versi 1.0.0 • Asisten Colab</span>' +
+      '<span class="ver-pill">Versi 1.1.0 • Asisten Colab</span>' +
       '<div class="w-title">Asisten Colab</div>' +
-      '<div class="w-sub">Pilih sumber AI kamu di bawah ini — jalankan model lokal di Google Colab, sambungkan Ollama URL, atau pakai API Key Cloud langsung.</div>' +
+      '<div class="w-sub">Pilih sumber AI kamu — jalankan model lokal di Google Colab, sambungkan Ollama ala Cline, atau pakai API Key Cloud langsung.</div>' +
       '<div class="w-cards">' +
       '<button class="w-card" onclick="openServerModal()"><span class="wc-ico">⚡</span><span class="wc-t">Server Colab</span><span class="wc-d">AI Lokal + AI Agent + Terminal + Edit Repo GitHub</span></button>' +
-      '<button class="w-card" onclick="openApiKeysModal()"><span class="wc-ico">🔑</span><span class="wc-t">API Key / Ollama</span><span class="wc-d">Gemini, OpenRouter, Groq, atau Ollama Base URL</span></button>' +
+      '<button class="w-card" onclick="openApiKeysModal()"><span class="wc-ico">🔑</span><span class="wc-t">API Key / Ollama</span><span class="wc-d">Ollama (Cline Style), Gemini, OpenRouter, Groq</span></button>' +
       '</div>' +
       '<div class="chips">' +
       '<button class="chip" onclick="openGithubModal()">🐙 Tautkan Repo GitHub</button>' +
       '<button class="chip" onclick="openCameraModal()">📷 Foto Kamera</button>' +
       '<button class="chip" onclick="quickPrompt(\'Caritahu berita terbaru hari ini di Indonesia\', \'chat\'); if(!useWeb) toggleWeb();">🌐 Tes Web Search</button>' +
       '</div></div>';
-  } else if (lastMsgCount === msgs.length && last && last.role === "assistant" && (!last.sources || !last.sources.length) && (!last.generated_files || !last.generated_files.length)) {
-    const el = document.querySelector("#m-" + (msgs.length - 1) + " .ai-body");
+  } else if (lastMsgCount === renderedMessages.length && last && last.role === "assistant" && last.status === "RUNNING" && (!last.sources || !last.sources.length) && (!last.generated_files || !last.generated_files.length)) {
+    const el = document.querySelector("#m-" + (renderedMessages.length - 1) + " .ai-body");
     if (el) el.innerHTML = renderMd(last.content, last.thinking);
-    else area.innerHTML = msgs.map(renderMsg).join("");
+    else area.innerHTML = renderedMessages.map(renderMsg).join("");
   } else {
-    lastMsgCount = msgs.length;
-    area.innerHTML = msgs.map(renderMsg).join("");
+    lastMsgCount = renderedMessages.length;
+    area.innerHTML = renderedMessages.map(renderMsg).join("");
   }
   if (atBottom) area.scrollTop = area.scrollHeight;
 }
@@ -1558,10 +1788,11 @@ function renderChatFromMessages(msgs, forceScroll){
 function renderAllLocal(){
   const sess = ensureLocalSession();
   rebuildModelDropdown();
-  renderTelemetry(null);
-  document.getElementById("repoBar").classList.remove("show");
-  updateRunningUi(cloudRunning, cloudRunning ? "RUNNING" : (apiProviders.length ? "CLOUD" : "OFFLINE"));
+  if (!serverOnline) { renderTelemetry(null); document.getElementById("repoBar").classList.remove("show"); }
+  const curRun = isCurrentChatRunning();
+  updateRunningUi(curRun, curRun ? "RUNNING" : (serverOnline ? "IDLE" : (apiProviders.length ? "CLOUD" : "OFFLINE")));
   updateTokenPill();
+  updateBackgroundUI();
   document.getElementById("sessionList").innerHTML = Object.values(localSessions).reverse().map(s =>
     '<div class="sess-item ' + (s.id === currentSid ? 'active' : '') + '" onclick="selectSession(\'' + s.id + '\')">' +
     '<span class="sess-title">💬 ' + esc(s.title) + '</span><span class="sess-tok">' + fmtTok((s.tokens&&s.tokens.total)||0) + '</span>' +
@@ -1578,27 +1809,45 @@ async function syncState(forceScroll){
     if (st.term_cwd) termCwd = st.term_cwd;
     if (typeof st.persona === "string" && st.persona) { localPersona = st.persona; localStorage.setItem("colab_ai_persona", localPersona); }
     if (Array.isArray(st.skills)) { localSkills = st.skills; saveJSON("colab_ai_skills", localSkills); }
-    if (st.session_id && st.session_id !== currentSid) { currentSid = st.session_id; localStorage.setItem("colab_ai_sid", currentSid); }
 
-    // Repo bar
+    // Update Colab background task status automatically when finished
+    if (colabRunningSid && st.status !== "RUNNING") {
+      const bgColab = bgTasks.find(t => t.sid === colabRunningSid);
+      if (bgColab && bgColab.status === "RUNNING") {
+        bgColab.status = st.status;
+        if (currentSid !== colabRunningSid) {
+          toast((st.status === "DONE" ? "✅ Tugas Colab di Background selesai!" : "⚠️ Tugas Colab BG: " + st.status));
+        }
+      }
+      colabRunningSid = "";
+    }
+
+    // Jika sedang menjalankan external job di foreground, jangan timpa session_id atau pesan foreground
+    const extRunningHere = !!activeExtJobs[currentSid];
+    if (!extRunningHere && st.session_id && st.session_id !== currentSid) {
+      currentSid = st.session_id;
+      localStorage.setItem("colab_ai_sid", currentSid);
+    }
+
     const gh = st.github || {};
     const rb = document.getElementById("repoBar");
-    if (gh.active_repo_name) {
-      rb.classList.add("show");
-      document.getElementById("repoBarTxt").textContent = "🐙 Repo: " + gh.active_repo_name + " (" + (gh.branch || "main") + ")";
-    } else rb.classList.remove("show");
+    if (gh.active_repo_name) { rb.classList.add("show"); document.getElementById("repoBarTxt").textContent = "🐙 Repo: " + gh.active_repo_name + " (" + (gh.branch || "main") + ")"; }
+    else rb.classList.remove("show");
 
-    const activeMeta = (st.sessions || []).find(s => s.id === currentSid);
-    localSessions[currentSid] = {
-      id: currentSid, title: (activeMeta && activeMeta.title) || "Obrolan", updated_at: (activeMeta && activeMeta.updated_at) || nowHm(),
-      messages: st.messages || [], tokens: st.session_tokens || {prompt:0,completion:0,total:0},
-      max_output_tokens: (st.session_settings && st.session_settings.max_output_tokens) || 4096,
-      session_token_limit: (st.session_settings && st.session_settings.session_token_limit != null) ? st.session_settings.session_token_limit : 32000
-    };
+    if (!extRunningHere) {
+      const activeMeta = (st.sessions || []).find(s => s.id === currentSid);
+      localSessions[currentSid] = {
+        id: currentSid, title: (activeMeta && activeMeta.title) || "Obrolan", updated_at: (activeMeta && activeMeta.updated_at) || nowHm(),
+        messages: st.messages || [], tokens: st.session_tokens || {prompt:0,completion:0,total:0},
+        max_output_tokens: (st.session_settings && st.session_settings.max_output_tokens) || 4096,
+        session_token_limit: (st.session_settings && st.session_settings.session_token_limit != null) ? st.session_settings.session_token_limit : 32000
+      };
+    }
 
-    const running = cloudRunning || st.status === "RUNNING";
-    updateRunningUi(running, running ? "RUNNING" : st.status);
-    rebuildModelDropdown(); renderTelemetry(st.telemetry); updateTokenPill();
+    const curRun = isCurrentChatRunning();
+    const badgeLabel = curRun ? "RUNNING" : (st.status === "RUNNING" ? "IDLE" : st.status);
+    updateRunningUi(curRun, badgeLabel);
+    rebuildModelDropdown(); renderTelemetry(st.telemetry); updateTokenPill(); updateBackgroundUI();
 
     const pb = document.getElementById("pullBar"), ps = st.pull || {};
     if (ps.running) { pb.classList.add("show"); document.getElementById("pullText").textContent = "📥 Mengunduh " + ps.model + " (" + ps.percent + "%) — " + (ps.detail || ""); document.getElementById("pullFill").style.width = ps.percent + "%"; }
@@ -1612,7 +1861,7 @@ async function syncState(forceScroll){
       '<button class="sess-del" onclick="deleteSession(event,\'' + s.id + '\')">🗑</button></div>'
     ).join("");
 
-    if (!cloudRunning) {
+    if (!extRunningHere) {
       const msgs = st.messages || [], last = msgs.length ? msgs[msgs.length - 1] : null;
       const sig = currentSid + "|" + st.status + "|" + msgs.length + "|" + (last ? (last.content||"").length + ":" + (last.thinking||"").length + ":" + (last.status||"") + ":" + ((last.sources||[]).length) + ":" + ((last.generated_files||[]).length) : "0");
       if (sig !== lastSig) { lastSig = sig; renderChatFromMessages(msgs, forceScroll); }
@@ -1620,8 +1869,9 @@ async function syncState(forceScroll){
   } catch (e) {
     failCount++;
     if (failCount >= 2) {
-      serverOnline = false; renderTelemetry(null); rebuildModelDropdown();
-      updateRunningUi(cloudRunning, cloudRunning ? "RUNNING" : (apiProviders.length ? "CLOUD" : "OFFLINE"));
+      serverOnline = false; renderTelemetry(null); rebuildModelDropdown(); updateBackgroundUI();
+      const curRun = isCurrentChatRunning();
+      updateRunningUi(curRun, curRun ? "RUNNING" : (apiProviders.length ? "CLOUD" : "OFFLINE"));
     }
   }
 }
@@ -1641,10 +1891,9 @@ function startPolling(){
   pollingTimer = setInterval(() => { if (API_BASE) syncState(false); }, 2000);
 }
 
-// Init: tampilkan Wizard Izin sekali di awal, lalu Welcome Screen tanpa memaksa modal Colab URL
-if (localStorage.getItem("colab_ai_perm_seen") !== "1") {
-  openPermWizard();
-}
+// Init
+refreshPermButtonVisibility();
+if (localStorage.getItem("colab_ai_perm_seen") !== "1") openPermWizard();
 if (!API_BASE) renderAllLocal(); else syncState(true);
 startPolling();
 </script>
