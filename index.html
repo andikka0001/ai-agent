@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Asisten Colab v1.2.0 — VS Code Lite</title>
+<title>Asisten Colab v1.2.1 — VS Code Lite</title>
 <style>
   :root{
     --bg:#131314; --surface:#1e1f20; --surface2:#2a2b2e; --border:#333538;
@@ -288,7 +288,7 @@
 <div id="permOverlay" class="overlay">
   <div class="perm-box">
     <div style="text-align:center;">
-      <span class="ver-pill">Asisten Colab • v1.2.0 VS Code Lite</span>
+      <span class="ver-pill">Asisten Colab • v1.2.1 VS Code Lite</span>
       <h2 style="margin:4px 0 6px;font-size:20px;">🛡️ Izin Kamera &amp; Latar Belakang</h2>
       <div class="muted" style="font-size:12.5px;line-height:1.5;">Aktifkan izin di bawah agar kamera langsung berfungsi dan aplikasi tetap berjalan stabil di latar belakang.</div>
     </div>
@@ -340,7 +340,7 @@
 <div id="backdrop" class="backdrop" onclick="closeDrawer()"></div>
 <aside id="drawer" class="drawer">
   <div class="d-head">
-    <span>✨ Asisten Colab <small class="muted" style="font-weight:600;">v1.2.0</small></span>
+    <span>✨ Asisten Colab <small class="muted" style="font-weight:600;">v1.2.1</small></span>
     <button class="sess-del" onclick="closeDrawer()">✕</button>
   </div>
   <div class="d-body">
@@ -372,7 +372,6 @@
     <div class="d-grid">
       <button class="d-btn" onclick="createSession();closeDrawer()">＋ Chat Baru</button>
       <button class="d-btn accent-green" onclick="openHpExplorerModal();closeDrawer()">📱 File Internal HP</button>
-      <button class="d-btn accent-amber" onclick="openCleanMediaModal();closeDrawer()">🧹 Bersihkan Media</button>
       <button class="d-btn" onclick="openSkillsModal();closeDrawer()">🧩 Skills &amp; CLI</button>
       <button class="d-btn" onclick="openGithubModal();closeDrawer()">🐙 Repo GitHub</button>
       <button class="d-btn" onclick="openTerminalModal();closeDrawer()">💻 Terminal</button>
@@ -475,10 +474,8 @@
 
     <div class="tools-row">
       <button id="mChat" class="pill active" onclick="setMode('chat')">✨ Chat AI</button>
-      <button id="mAgent" class="pill" onclick="setMode('agent')">🤖 Agent Colab</button>
-      <button id="mHpAgent" class="pill" onclick="setMode('hp_agent')">📱 Agent HP</button>
+      <button id="mAgent" class="pill" onclick="setMode('agent')">🤖 AI Agent</button>
       <button id="bWeb" class="pill" onclick="toggleWeb()">🌐 Web: OFF</button>
-      <button class="pill" onclick="openCleanMediaModal()">🧹 Bersihkan</button>
       <button class="pill" onclick="openTokenModal()" id="bTokPill">📊 0 tok</button>
     </div>
     <div id="pendingBar" class="pending"></div>
@@ -761,9 +758,11 @@ function updateHpBar(){
   const bar = document.getElementById("hpBar");
   const txt = document.getElementById("hpBarTxt");
   const monBtn = document.getElementById("hpBarMonBtn");
+  const agBtn = document.getElementById("mAgent");
   const count = Object.values(hpWorkspace.files).filter(f => !f.deleted).length;
   if (!hpWorkspace.mounted) {
     bar.classList.remove("show");
+    if (agBtn) agBtn.textContent = "🤖 AI Agent";
     return;
   }
   bar.classList.add("show");
@@ -771,6 +770,10 @@ function updateHpBar(){
   const pinCount = Object.values(hpWorkspace.files).filter(f => f.pinned && !f.deleted).length;
   txt.textContent = "📱 HP: " + hpWorkspace.rootName + " (" + count + " file" + (pinCount ? ", " + pinCount + " pin" : "") + " • " + modeTag + ")";
   monBtn.textContent = "👁️ Pantau" + (hpWorkspace.monitorLog.length ? " (" + hpWorkspace.monitorLog.length + ")" : "");
+  if (agBtn) agBtn.textContent = "🤖 AI Agent • HP";
+  if (currentMode === "agent") {
+    promptEl.placeholder = "Perintah AI Agent di Folder HP '" + hpWorkspace.rootName + "' (auto-sync & edit langsung)...";
+  }
 }
 
 async function mountHpFolder(){
@@ -1045,20 +1048,116 @@ async function buildHpAgentContext(promptText){
   );
 }
 
+function textToBase64Utf8(str){
+  const bytes = new TextEncoder().encode(String(str || ""));
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 8192) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+  }
+  return btoa(bin);
+}
+
+async function syncHpFilesToColab(promptText){
+  if (!hpWorkspace.mounted || !serverOnline) return {syncedPaths: [], allPaths: []};
+  const allFiles = Object.values(hpWorkspace.files).filter(f => !f.deleted).sort((a, b) => a.path.localeCompare(b.path));
+  const allPaths = allFiles.map(f => f.path);
+  const lowerP = String(promptText || "").toLowerCase();
+
+  // Prioritize: 1) Pinned files, 2) Mentioned in prompt (full path or filename), 3) Modified/new, 4) Small text files in folder
+  const pickedMap = new Map();
+  for (const f of allFiles) {
+    if (f.pinned || f.modified || f.isNew || lowerP.includes(f.path.toLowerCase()) || (f.name.length >= 3 && lowerP.includes(f.name.toLowerCase()))) {
+      pickedMap.set(f.path, f);
+    }
+  }
+  for (const f of allFiles) {
+    if (pickedMap.size >= 35) break;
+    if (!pickedMap.has(f.path) && isProbablyTextFile(f.name) && f.size <= 200 * 1024) {
+      pickedMap.set(f.path, f);
+    }
+  }
+
+  const toSync = Array.from(pickedMap.values());
+  if (!toSync.length) return {syncedPaths: [], allPaths};
+
+  toast("🔄 Menyinkronkan " + toSync.length + " file HP ke Colab...");
+  const syncedPaths = [];
+  let batch = [];
+  let batchChars = 0;
+
+  async function flushBatch(){
+    if (!batch.length) return;
+    const payloadB64 = textToBase64Utf8(JSON.stringify(batch));
+    const pySync = `python3 - << 'EOF'
+import os, json, base64
+from pathlib import Path
+
+root = Path("/content/workspace")
+items = json.loads(base64.b64decode("${payloadB64}").decode("utf-8"))
+for it in items:
+    rel = it["path"].lstrip("/").replace("..", "")
+    if not rel: continue
+    dest = (root / rel).resolve()
+    if not str(dest).startswith(str(root)): continue
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_bytes(base64.b64decode(it["b64"]))
+print("SYNC_OK:", len(items))
+EOF`;
+    await api("/api/term", {method:"POST", body:JSON.stringify({cmd: pySync})});
+    batch = []; batchChars = 0;
+  }
+
+  for (const f of toSync) {
+    if (f.size > 1024 * 1024) continue;
+    const txt = await readHpFileText(f.path);
+    if (typeof txt !== "string") continue;
+    const b64 = textToBase64Utf8(txt);
+    if (batchChars + b64.length > 180000 && batch.length) await flushBatch();
+    batch.push({path: f.path, b64});
+    batchChars += b64.length;
+    syncedPaths.push(f.path);
+  }
+  await flushBatch();
+  return {syncedPaths, allPaths};
+}
+
 async function applyHpAgentChanges(msgObj, msgSig){
-  if (!hpWorkspace.mounted || !hpWorkspace.autoApply || !msgObj || !msgObj.content) return [];
+  if (!hpWorkspace.mounted || !hpWorkspace.autoApply || !msgObj) return [];
   if (msgSig && hpWorkspace.appliedMsgSigs[msgSig]) return msgObj.hp_changes || [];
 
-  const text = String(msgObj.content || "");
   const applied = [];
+  const appliedPaths = new Set();
 
+  // 1) Pull real files created/edited by OpenCode/Agent on Colab!
+  if (serverOnline && Array.isArray(msgObj.generated_files) && msgObj.generated_files.length) {
+    for (const gf of msgObj.generated_files) {
+      if (!gf || !gf.path || gf.path.startsWith("uploads/")) continue;
+      try {
+        const u = API_BASE + "/api/download?path=" + encodeURIComponent(gf.path) + "&t=" + encodeURIComponent(TOKEN);
+        const r = await fetch(u);
+        if (!r.ok) continue;
+        const body = await r.text();
+        const res = await writeHpFile(gf.path, body, "AI Agent");
+        if (res.ok) {
+          appliedPaths.add(res.entry.path);
+          applied.push({id: res.entry.id, action: res.entry.action, path: res.entry.path, summary: res.entry.summary, direct: res.entry.direct});
+        }
+      } catch(e){}
+    }
+  }
+
+  // 2) Also parse markdown ```filepath:...``` and ```deletepath:...``` blocks (Cloud API / Ollama / fallback)
+  const text = String(msgObj.content || "");
   const fpRx = /```(?:file|filepath|save):([^\n`]+)\n([\s\S]*?)```/gi;
   let m;
   while ((m = fpRx.exec(text)) !== null) {
-    const rel = m[1].trim();
-    const body = m[2];
-    const res = await writeHpFile(rel, body, "Agent HP");
-    if (res.ok) applied.push({id: res.entry.id, action: res.entry.action, path: res.entry.path, summary: res.entry.summary, direct: res.entry.direct});
+    const rel = m[1].trim().replace(/^\/+/, "");
+    if (appliedPaths.has(rel)) continue;
+    const res = await writeHpFile(rel, m[2], "AI Agent");
+    if (res.ok) {
+      appliedPaths.add(res.entry.path);
+      applied.push({id: res.entry.id, action: res.entry.action, path: res.entry.path, summary: res.entry.summary, direct: res.entry.direct});
+    }
   }
 
   const delRx = /```deletepath:([^\n`]+)\n?[\s\S]*?```/gi;
@@ -1071,7 +1170,7 @@ async function applyHpAgentChanges(msgObj, msgSig){
   if (msgSig) hpWorkspace.appliedMsgSigs[msgSig] = true;
   if (applied.length) {
     msgObj.hp_changes = applied;
-    toast("📱 Agent HP: " + applied.length + " file diterapkan otomatis!");
+    toast("📱 AI Agent: " + applied.length + " file HP diperbarui otomatis!");
   }
   return applied;
 }
@@ -1135,7 +1234,7 @@ function openHpExplorerModal(tab){
       '<div class="hw-card" style="text-align:center;padding:18px 14px;gap:10px;">' +
       '<div style="font-size:32px;">📱</div>' +
       '<div style="font-weight:800;font-size:15px;color:#fff;">Hubungkan Folder Internal HP (VS Code Lite)</div>' +
-      '<div class="muted" style="font-size:12.5px;line-height:1.5;">Pilih folder proyek di memori HP kamu. Alamat seluruh file otomatis terdeteksi, lalu nyalakan mode <b>📱 Agent HP</b> agar AI bisa ubah/buat file sesukanya dan kamu tinggal pantau di sini.</div>' +
+      '<div class="muted" style="font-size:12.5px;line-height:1.5;">Pilih folder proyek di memori HP kamu. Alamat seluruh file otomatis terdeteksi &amp; tersinkron ke Colab saat mode <b>🤖 AI Agent</b> aktif, lalu hasil edit otomatis ditulis balik ke HP dan kamu tinggal pantau di sini.</div>' +
       '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:4px;">' +
       '<button class="btn-sm btn-green" onclick="mountHpFolder()">📂 Buka Folder Internal HP</button>' +
       '<button class="btn-sm btn-sec" onclick="hpFilesInput.click()">📄 Pilih File Satuan</button>' +
@@ -1180,7 +1279,7 @@ function openHpExplorerModal(tab){
     }
   } else {
     if (!hpWorkspace.monitorLog.length) {
-      h += '<div class="muted" style="text-align:center;padding:22px 0;">Belum ada perubahan file oleh Agent. Pilih mode <b>📱 Agent HP</b> di chat lalu berikan perintah edit file!</div>';
+      h += '<div class="muted" style="text-align:center;padding:22px 0;">Belum ada perubahan file oleh Agent. Pilih mode <b>🤖 AI Agent</b> di chat lalu berikan perintah edit file!</div>';
     } else {
       h += hpWorkspace.monitorLog.map(l => {
         const tagCls = l.action === "CREATED" ? "new" : (l.action === "DELETED" ? "del" : "mod");
@@ -2225,17 +2324,15 @@ async function runTermCmd(){
 
 // ==================== CHAT MODES & ALL-FILE UPLOAD (NO RESTRICTIONS) ====================
 function setMode(m){
-  currentMode = m;
-  document.getElementById("mChat").classList.toggle("active", m === "chat");
-  document.getElementById("mAgent").classList.toggle("active", m === "agent");
-  document.getElementById("mHpAgent").classList.toggle("hp-active", m === "hp_agent");
-  if (m === "hp_agent") {
+  currentMode = (m === "hp_agent") ? "agent" : m;
+  document.getElementById("mChat").classList.toggle("active", currentMode === "chat");
+  const agBtn = document.getElementById("mAgent");
+  agBtn.classList.toggle("active", currentMode === "agent" && !hpWorkspace.mounted);
+  agBtn.classList.toggle("hp-active", currentMode === "agent" && hpWorkspace.mounted);
+  if (currentMode === "agent") {
     promptEl.placeholder = hpWorkspace.mounted
-      ? ("Perintah Agent HP di '" + hpWorkspace.rootName + "' (ubah/buat/perbaiki file)...")
-      : "Hubungkan folder HP dulu, lalu perintah Agent edit file internal HP...";
-    if (!hpWorkspace.mounted) openHpExplorerModal("explorer");
-  } else if (m === "agent") {
-    promptEl.placeholder = "Perintah Agent Colab (buat file, edit repo GitHub, olah apk/zip/mp4)...";
+      ? ("Perintah AI Agent di Folder HP '" + hpWorkspace.rootName + "' (auto-sync & edit langsung)...")
+      : "Perintah AI Agent (buat file, edit repo GitHub, atau mount folder HP)...";
   } else {
     promptEl.placeholder = "Tanya AI, kirim file apapun (zip/apk/so/mp4)...";
   }
@@ -2370,6 +2467,12 @@ function renderMdSplit(rawText, rawThink, msgIdx){
   let thinkHtml = "";
   if (thinks.length) {
     thinkHtml = '<details class="think-box"><summary>🧠 Proses Penalaran</summary><div class="think-body">' + esc(thinks.join("\n\n")).replace(/\n/g, "<br>") + '</div></details>';
+  }
+
+  // Keep temporary live OpenCode progress log as a clean terminal log box (not Kolom Kode)
+  const isLiveAgentLog = extractedCodes.length === 1 && extractedCodes[0].lang === "text" && /AI Agent sedang bekerja/i.test(rawText || "");
+  if (isLiveAgentLog) {
+    return thinkHtml + '<div class="md"><div style="font-weight:700;color:var(--amber);margin-bottom:6px;">🤖 AI Agent sedang bekerja...</div><pre class="code-pre" style="border:1px solid #2d3440;border-radius:10px;max-height:260px;"><code>' + esc(extractedCodes[0].code) + '</code></pre></div>';
   }
 
   // If NO code blocks -> normal clean text display
@@ -2565,13 +2668,7 @@ async function sendMsg(){
   const selModel = document.getElementById("modelSelect").value;
   if (!selModel) { toast("Pilih dulu Server Colab atau tambahkan API Key / Ollama"); return; }
 
-  const isHpAgent = (currentMode === "hp_agent");
-  if (isHpAgent && !hpWorkspace.mounted) {
-    toast("📱 Pilih folder internal HP dulu sebelum menjalankan Agent HP");
-    openHpExplorerModal("explorer");
-    return;
-  }
-
+  const useHpBridge = (currentMode === "agent" && hpWorkspace.mounted);
   const ext = findCloudProvider(selModel);
   let colabCleanModel = selModel;
   let routeViaColab = false;
@@ -2620,15 +2717,27 @@ async function sendMsg(){
       directAtts.push({name: f.name, mime: f.mime, data_b64: f.data_b64});
     }
   }
-  if (uploadedNotes.length) {
-    finalPrompt = [finalPrompt, "LAMPIRAN FILE BESAR DI COLAB:\n" + uploadedNotes.join("\n")].filter(Boolean).join("\n\n");
+
+  // Two-Way HP <-> Colab Sync: physically push mounted HP files to /content/workspace/ BEFORE OpenCode/Agent runs!
+  if (useHpBridge) {
+    try {
+      const syncRes = await syncHpFilesToColab(txt);
+      if (syncRes.syncedPaths.length) {
+        const hpHeader =
+          "[WORKSPACE FOLDER HP '" + hpWorkspace.rootName + "' TERSINKRON KE /content/workspace/]\n" +
+          "File yang tersedia & siap dibaca/diedit langsung di /content/workspace/: " +
+          syncRes.syncedPaths.slice(0, 40).join(", ") +
+          (syncRes.allPaths.length > syncRes.syncedPaths.length ? (" (total " + syncRes.allPaths.length + " file di folder HP)") : "") +
+          "\nLangsung baca dan ubah file target di /content/workspace/. Perubahan akan otomatis disinkronkan balik ke memori HP user.";
+        finalPrompt = hpHeader + "\n\n" + finalPrompt;
+      }
+    } catch (e) {
+      toast("⚠️ Gagal sinkron file HP ke Colab: " + e.message);
+    }
   }
 
-  // Inject HP Internal File Workspace context when in hp_agent mode
-  let personaPayload = localPersona;
-  if (isHpAgent) {
-    const hpCtx = await buildHpAgentContext(txt);
-    personaPayload += hpCtx;
+  if (uploadedNotes.length) {
+    finalPrompt = [finalPrompt, "LAMPIRAN FILE BESAR DI COLAB:\n" + uploadedNotes.join("\n")].filter(Boolean).join("\n\n");
   }
 
   const tokCfg = getCurrentSessionObj().settings;
@@ -2638,10 +2747,10 @@ async function sendMsg(){
       body: JSON.stringify({
         session_id: currentSid,
         prompt: finalPrompt,
-        mode: isHpAgent ? "chat" : currentMode, // hp_agent uses fast streaming chat + frontend auto-applies filepath blocks to HP!
+        mode: currentMode,
         model: colabCleanModel,
         use_web: useWeb,
-        persona: personaPayload,
+        persona: localPersona,
         active_skills_text: buildActiveSkillsText(),
         max_output_tokens: tokCfg.max_output_tokens,
         session_token_limit: (ext && ext.provider.contextWindow) ? Math.min(tokCfg.session_token_limit || 999999, ext.provider.contextWindow) : tokCfg.session_token_limit,
@@ -2667,8 +2776,8 @@ async function sendExternalMsg(prov, modelId, promptText, atts, modeName){
   const sid = ensureLocalSession().id;
   if (activeExtJobs[sid]) { toast("Chat ini masih berjalan. Pindahkan ke Background untuk mulai chat lain."); return; }
 
-  const isAgentMode = (modeName === "agent" || modeName === "hp_agent");
-  const isHpAgent = (modeName === "hp_agent");
+  const isAgentMode = (modeName === "agent");
+  const isHpAgent = (modeName === "agent" && hpWorkspace.mounted);
   const sess = localSessions[sid];
   if (sess.title === "Obrolan Baru") sess.title = (promptText || (atts[0] && atts[0].name) || "Chat").slice(0, 34);
 
@@ -2967,7 +3076,7 @@ function renderChatFromMessages(msgs, forceScroll){
     msgCodeRegistry = {};
     area.innerHTML =
       '<div class="welcome">' +
-      '<span class="ver-pill">Versi 1.2.0 • VS Code Lite Colab</span>' +
+      '<span class="ver-pill">Versi 1.2.1 • VS Code Lite Colab</span>' +
       '<div class="w-title">Asisten Colab</div>' +
       '<div class="w-sub">Wadah AI ringan ala VS Code berbasis Google Colab. Edit file internal HP secara otomatis, pisahkan kolom kode dari chat, pasang skill CLI, &amp; unggah semua jenis file.</div>' +
       '<div class="w-cards">' +
@@ -2977,8 +3086,7 @@ function renderChatFromMessages(msgs, forceScroll){
       '<button class="w-card" onclick="openApiKeysModal()"><span class="wc-ico">🔑</span><span class="wc-t">API Key / Ollama</span><span class="wc-d">Ollama (Cline Style), Gemini, OpenRouter, Groq</span></button>' +
       '</div>' +
       '<div class="chips">' +
-      '<button class="chip" onclick="openCleanMediaModal()">🧹 Bersihkan Media Colab</button>' +
-      '<button class="chip" onclick="document.getElementById(\'fileInput\').click()">📎 Upload All File (apk/zip/so/mp4)</button>' +
+            '<button class="chip" onclick="document.getElementById(\'fileInput\').click()">📎 Upload All File (apk/zip/so/mp4)</button>' +
       '<button class="chip" onclick="openGithubModal()">🐙 Repo GitHub</button>' +
       '</div></div>';
   } else if (lastMsgCount === renderedMessages.length && last && last.role === "assistant" && last.status === "RUNNING" && (!last.sources || !last.sources.length) && (!last.generated_files || !last.generated_files.length)) {
@@ -3043,10 +3151,10 @@ async function syncState(forceScroll){
 
     if (!extRunningHere) {
       const msgs = st.messages || [];
-      // Auto-apply HP Agent file changes when Colab finishes a message in hp_agent mode
+      // Auto-pull & apply modified files from Colab -> Internal HP storage when Agent finishes
       const lastM = msgs.length ? msgs[msgs.length - 1] : null;
-      if (currentMode === "hp_agent" && hpWorkspace.mounted && lastM && lastM.role === "assistant" && lastM.status === "DONE") {
-        const mSig = currentSid + ":" + (msgs.length - 1) + ":" + (lastM.content || "").length;
+      if (hpWorkspace.mounted && hpWorkspace.autoApply && lastM && lastM.role === "assistant" && lastM.status === "DONE") {
+        const mSig = currentSid + ":" + (msgs.length - 1) + ":" + (lastM.content || "").length + ":" + ((lastM.generated_files || []).length);
         if (!hpWorkspace.appliedMsgSigs[mSig]) {
           await applyHpAgentChanges(lastM, mSig);
         }
