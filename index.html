@@ -1,0 +1,715 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#131314">
+<title>Colab AI — Mobile Chat</title>
+<style>
+  :root{
+    --bg:#131314; --surface:#1e1f20; --surface2:#2a2b2e; --border:#333538;
+    --text:#e8eaed; --muted:#9aa0a6; --accent:#a8c7fa; --accent-bg:rgba(168,199,250,.15);
+    --green:#81c995; --amber:#fdd663; --red:#f28b82;
+  }
+  *{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font-size:15px;-webkit-tap-highlight-color:transparent;}
+  .app{display:flex;flex-direction:column;height:100dvh;max-width:880px;margin:0 auto;position:relative;}
+
+  /* Header */
+  .header{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:10px 12px;border-bottom:1px solid var(--border);background:var(--bg);flex-shrink:0;}
+  .h-left{display:flex;align-items:center;gap:6px;min-width:0;flex:1;}
+  .icon-btn{width:36px;height:36px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:16px;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+  .model-pick{background:var(--surface);color:var(--accent);border:1px solid var(--border);border-radius:10px;padding:7px 8px;font-size:12.5px;font-weight:700;max-width:175px;width:100%;outline:none;}
+  .h-right{display:flex;align-items:center;gap:5px;flex-shrink:0;}
+  .badge{padding:4px 8px;border-radius:999px;font-size:10.5px;font-weight:700;background:var(--surface2);color:var(--muted);cursor:pointer;}
+  .badge.RUNNING{background:rgba(253,214,99,.18);color:var(--amber);animation:pulse 1.3s infinite;}
+  .badge.DONE,.badge.IDLE{background:rgba(129,201,149,.18);color:var(--green);}
+  .badge.ERROR,.badge.STOPPED,.badge.OFFLINE{background:rgba(242,139,130,.18);color:var(--red);}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+
+  /* Pull Banner */
+  .pull-bar{display:none;padding:8px 14px;background:#1b2432;border-bottom:1px solid #2f4361;font-size:12.5px;color:#cfe2ff;}
+  .pull-bar.show{display:block;}
+  .prog-track{height:5px;background:#0d141f;border-radius:999px;margin-top:5px;overflow:hidden;}
+  .prog-fill{height:100%;background:linear-gradient(90deg,#4285f4,#a8c7fa);width:0%;transition:width .3s;}
+
+  /* Drawer */
+  .backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:40;}
+  .backdrop.open{display:block;}
+  .drawer{position:fixed;top:0;left:0;bottom:0;width:290px;max-width:84vw;background:#18191b;border-right:1px solid var(--border);z-index:50;transform:translateX(-100%);transition:transform .22s ease;display:flex;flex-direction:column;}
+  .drawer.open{transform:translateX(0);}
+  .d-head{display:flex;justify-content:space-between;align-items:center;padding:14px;border-bottom:1px solid var(--border);font-weight:700;}
+  .d-body{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:6px;}
+  .d-btn{width:100%;text-align:left;background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:10px 12px;border-radius:12px;font-size:13px;font-weight:600;cursor:pointer;}
+  .d-sec{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin:10px 4px 4px;}
+  .sess-item{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:9px 10px;border-radius:10px;cursor:pointer;font-size:13.5px;color:var(--text);}
+  .sess-item:hover,.sess-item.active{background:var(--surface2);}
+  .sess-item.active{border:1px solid var(--accent);color:var(--accent);}
+  .sess-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;}
+  .sess-del{background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;padding:0 4px;}
+
+  /* Chat Main */
+  .main{flex:1;overflow-y:auto;padding:16px 14px;display:flex;flex-direction:column;gap:16px;}
+  .welcome{margin:auto;text-align:center;max-width:440px;padding:24px 8px;}
+  .w-title{font-size:25px;font-weight:800;background:linear-gradient(90deg,#8ab4f8,#c58af9,#f28b82);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:8px;}
+  .w-sub{color:var(--muted);font-size:13.5px;line-height:1.55;}
+  .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:18px;}
+  .chip{background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:14px;padding:9px 13px;font-size:12.5px;cursor:pointer;}
+
+  .msg{display:flex;flex-direction:column;gap:6px;max-width:100%;}
+  .msg.user{align-items:flex-end;}
+  .msg.assistant{align-items:flex-start;}
+  .user-bubble{background:var(--surface2);color:var(--text);padding:11px 15px;border-radius:20px 20px 6px 20px;max-width:88%;word-break:break-word;line-height:1.5;}
+  .ai-row{display:flex;gap:10px;width:100%;align-items:flex-start;}
+  .ai-ico{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#4285f4,#9b72cb,#d96570);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;margin-top:2px;}
+  .ai-col{flex:1;min-width:0;line-height:1.62;}
+  .meta{font-size:11px;color:var(--muted);margin-top:3px;}
+
+  .msg-atts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;}
+  .att-img{max-width:190px;max-height:190px;border-radius:12px;border:1px solid var(--border);object-fit:cover;}
+  .att-chip{background:var(--surface);border:1px solid var(--border);color:var(--accent);padding:5px 10px;border-radius:10px;font-size:12px;}
+
+  /* Markdown & Thinking */
+  .think-box{background:#191b1e;border:1px solid var(--border);border-radius:12px;padding:8px 12px;margin-bottom:10px;}
+  .think-box summary{cursor:pointer;font-size:12.5px;font-weight:700;color:var(--accent);outline:none;}
+  .think-body{margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-size:12.5px;color:var(--muted);line-height:1.5;white-space:pre-wrap;word-break:break-word;}
+  .md h2,.md h3,.md h4{margin:12px 0 6px;color:#fff;}
+  .md h2{font-size:17px;} .md h3{font-size:15.5px;} .md h4{font-size:14.5px;}
+  .md .li{padding-left:10px;margin:3px 0;}
+  .md .sp{height:8px;}
+  .md blockquote{margin:8px 0;padding:6px 12px;border-left:3px solid var(--accent);background:var(--surface);border-radius:0 8px 8px 0;color:#d2d6dc;}
+  .md a{color:var(--accent);text-decoration:underline;}
+  .ic{background:var(--surface2);padding:1px 6px;border-radius:6px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;color:#c2e7ff;}
+  .code-wrap{margin:10px 0;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:#0b0c0e;}
+  .code-head{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;background:#1b1d20;font-size:11.5px;color:var(--muted);}
+  .copy-btn{background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer;}
+  .code-wrap pre{margin:0;padding:10px 12px;overflow-x:auto;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;line-height:1.45;color:#d6dce4;}
+
+  /* Composer */
+  .composer{padding:8px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--border);background:var(--bg);flex-shrink:0;}
+  .tools-row{display:flex;gap:6px;margin-bottom:8px;overflow-x:auto;}
+  .pill{border:1px solid var(--border);background:var(--surface);color:var(--muted);border-radius:999px;padding:6px 11px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;}
+  .pill.active{background:var(--accent-bg);border-color:var(--accent);color:var(--accent);}
+  .pending{display:none;flex-wrap:wrap;gap:6px;margin-bottom:8px;}
+  .pending.show{display:flex;}
+  .p-item{display:inline-flex;align-items:center;gap:6px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:4px 8px;font-size:12px;max-width:210px;}
+  .p-item img{width:34px;height:34px;border-radius:6px;object-fit:cover;}
+  .p-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .p-del{background:none;border:none;color:var(--red);font-weight:700;cursor:pointer;font-size:15px;}
+
+  .input-box{display:flex;align-items:flex-end;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:26px;padding:7px 10px;}
+  .input-box:focus-within{border-color:var(--accent);}
+  .att-btn{width:38px;height:38px;border-radius:50%;border:none;background:var(--surface2);color:var(--text);font-size:17px;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+  textarea{flex:1;background:transparent;border:none;color:var(--text);font-size:15px;line-height:1.45;resize:none;min-height:38px;max-height:130px;padding:8px 4px;outline:none;overflow-y:auto;}
+  .send-btn{width:38px;height:38px;border-radius:50%;border:none;background:var(--accent);color:#062e6f;font-size:16px;font-weight:800;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+  .stop-btn{width:38px;height:38px;border-radius:50%;border:none;background:var(--red);color:#3b0a0a;font-size:15px;font-weight:800;cursor:pointer;display:none;flex-shrink:0;align-items:center;justify-content:center;}
+
+  /* Modal */
+  .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.74);z-index:60;align-items:center;justify-content:center;padding:14px;}
+  .modal.open{display:flex;}
+  .m-card{background:#1a1b1e;border:1px solid var(--border);border-radius:16px;width:100%;max-width:520px;max-height:84dvh;display:flex;flex-direction:column;overflow:hidden;}
+  .m-head{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--border);font-weight:700;}
+  .m-body{padding:14px 16px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;}
+  .m-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px;background:var(--surface);border:1px solid var(--border);border-radius:12px;}
+  .m-in{width:100%;background:#111214;border:1px solid var(--border);color:var(--text);border-radius:10px;padding:11px 12px;font-size:14px;outline:none;}
+  .m-in:focus{border-color:var(--accent);}
+  .btn-sm{border:none;border-radius:9px;padding:9px 13px;font-size:12.5px;font-weight:700;cursor:pointer;background:var(--accent);color:#062e6f;white-space:nowrap;}
+  .btn-red{background:rgba(242,139,130,.18);color:var(--red);border:1px solid rgba(242,139,130,.35);}
+  .srv-msg{font-size:12.5px;min-height:18px;}
+  .muted{color:var(--muted);}
+</style>
+</head>
+<body>
+<div id="backdrop" class="backdrop" onclick="closeDrawer()"></div>
+<aside id="drawer" class="drawer">
+  <div class="d-head">
+    <span>✨ Colab Mobile AI</span>
+    <button class="sess-del" onclick="closeDrawer()">✕</button>
+  </div>
+  <div class="d-body">
+    <button class="d-btn" onclick="createSession();closeDrawer()">＋ Obrolan Baru</button>
+    <button class="d-btn" onclick="openModelsModal();closeDrawer()">📦 Kelola &amp; Unduh Model AI</button>
+    <button class="d-btn" onclick="openFilesModal();closeDrawer()">📁 File Workspace &amp; Unduhan</button>
+    <button class="d-btn" onclick="openServerModal();closeDrawer()">🔗 Ganti Link Server Colab</button>
+    <div class="d-sec">Riwayat Obrolan</div>
+    <div id="sessionList"></div>
+  </div>
+</aside>
+
+<div id="modal" class="modal" onclick="if(event.target===this)closeModal()">
+  <div class="m-card">
+    <div class="m-head">
+      <span id="modalTitle">Menu</span>
+      <button class="sess-del" onclick="closeModal()">✕</button>
+    </div>
+    <div id="modalBody" class="m-body"></div>
+  </div>
+</div>
+
+<div class="app">
+  <header class="header">
+    <div class="h-left">
+      <button class="icon-btn" onclick="openDrawer()" title="Menu">☰</button>
+      <select id="modelSelect" class="model-pick" title="Ganti Model AI">
+        <option value="">Hubungkan Server...</option>
+      </select>
+    </div>
+    <div class="h-right">
+      <span id="badge" class="badge OFFLINE" onclick="openServerModal()" title="Status Server">OFFLINE</span>
+      <button class="icon-btn" onclick="openServerModal()" title="Ganti URL Cloudflare">🔗</button>
+      <button class="icon-btn" onclick="createSession()" title="Obrolan Baru">＋</button>
+    </div>
+  </header>
+
+  <div id="pullBar" class="pull-bar">
+    <div id="pullText">Mengunduh model...</div>
+    <div class="prog-track"><div id="pullFill" class="prog-fill"></div></div>
+  </div>
+
+  <main id="chatArea" class="main"></main>
+
+  <footer class="composer">
+    <div class="tools-row">
+      <button id="mChat" class="pill active" onclick="setMode('chat')">✨ Chat AI</button>
+      <button id="mAgent" class="pill" onclick="setMode('opencode')">🛠️ OpenCode Agent</button>
+      <button id="bWeb" class="pill" onclick="toggleWeb()">🌐 Web: OFF</button>
+    </div>
+    <div id="pendingBar" class="pending"></div>
+    <div class="input-box">
+      <input id="fileInput" type="file" multiple style="display:none"
+        accept="image/*,.pdf,.docx,.txt,.md,.py,.js,.ts,.html,.css,.json,.csv,.c,.cpp,.java,.kt,.sh,.sql,.log">
+      <button class="att-btn" onclick="document.getElementById('fileInput').click()" title="Kirim Foto atau File">📎</button>
+      <textarea id="prompt" rows="1" placeholder="Tanya AI, kirim foto / file..."></textarea>
+      <button id="btnSend" class="send-btn" onclick="sendMsg()">➤</button>
+      <button id="btnStop" class="stop-btn" onclick="stopJob()">■</button>
+    </div>
+  </footer>
+</div>
+
+<script>
+let API_BASE = localStorage.getItem("colab_ai_base") || "";
+let TOKEN = localStorage.getItem("colab_ai_token") || "colab123";
+
+let currentSid = localStorage.getItem("colab_ai_sid") || "";
+let currentMode = "chat";
+let useWeb = false;
+let pendingFiles = [];
+let lastSig = "";
+let lastMsgCount = -1;
+let cachedState = null;
+let failCount = 0;
+
+const promptEl = document.getElementById("prompt");
+const fileInput = document.getElementById("fileInput");
+
+promptEl.addEventListener("input", () => {
+  promptEl.style.height = "auto";
+  promptEl.style.height = Math.min(promptEl.scrollHeight, 130) + "px";
+});
+promptEl.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey && window.innerWidth > 720) {
+    e.preventDefault();
+    sendMsg();
+  }
+});
+fileInput.addEventListener("change", () => {
+  if (fileInput.files && fileInput.files.length) {
+    addFiles(Array.from(fileInput.files));
+    fileInput.value = "";
+  }
+});
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && API_BASE) syncState(true);
+});
+window.addEventListener("focus", () => { if (API_BASE) syncState(false); });
+
+function openDrawer(){ document.getElementById("drawer").classList.add("open"); document.getElementById("backdrop").classList.add("open"); }
+function closeDrawer(){ document.getElementById("drawer").classList.remove("open"); document.getElementById("backdrop").classList.remove("open"); }
+function openModal(title, html){ document.getElementById("modalTitle").textContent = title; document.getElementById("modalBody").innerHTML = html; document.getElementById("modal").classList.add("open"); }
+function closeModal(){ document.getElementById("modal").classList.remove("open"); }
+function esc(s){ return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+function openServerModal(){
+  const curFull = API_BASE ? (API_BASE + (TOKEN ? "/?t=" + TOKEN : "")) : "";
+  const h =
+    '<div class="muted" style="font-size:13px;line-height:1.5;">Tempel link dari Google Colab di bawah ini (contoh: <code>https://xxxx.trycloudflare.com/?t=colab123</code>). Setelah tersambung, chat langsung jalan.</div>' +
+    '<input id="srvUrlIn" class="m-in" placeholder="https://xxxx.trycloudflare.com/?t=colab123" value="' + esc(curFull) + '">' +
+    '<input id="srvTokIn" class="m-in" placeholder="PIN Akses (default: colab123)" value="' + esc(TOKEN) + '">' +
+    '<div id="srvStatus" class="srv-msg muted"></div>' +
+    '<div style="display:flex;gap:8px;justify-content:flex-end;">' +
+    '<button class="btn-sm" onclick="pasteFromClip()" style="background:#2a2b2e;color:#e8eaed;">📋 Tempel</button>' +
+    '<button id="btnConn" class="btn-sm" onclick="saveServerUrl()">Sambungkan</button>' +
+    '</div>';
+  openModal("🔗 Sambungkan Server Colab", h);
+}
+
+async function pasteFromClip(){
+  try {
+    const txt = await navigator.clipboard.readText();
+    if (txt) document.getElementById("srvUrlIn").value = txt.trim();
+  } catch (e) {
+    alert("Tekan tahan kolom input lalu pilih Tempel (Paste).");
+  }
+}
+
+async function saveServerUrl(){
+  let raw = (document.getElementById("srvUrlIn").value || "").trim();
+  let tokManual = (document.getElementById("srvTokIn").value || "").trim();
+  const msgEl = document.getElementById("srvStatus");
+  if (!raw) { msgEl.innerHTML = '<span style="color:var(--red);">Tempel link Cloudflare dari Colab dulu.</span>'; return; }
+  if (!/^https?:\/\//i.test(raw)) raw = "https://" + raw;
+  try {
+    const u = new URL(raw);
+    const newBase = u.origin;
+    const newTok = u.searchParams.get("t") || tokManual || "colab123";
+    msgEl.innerHTML = '<span style="color:var(--amber);">⏳ Menguji koneksi ke Colab...</span>';
+    const res = await fetch(newBase + "/api/state", {
+      headers: {"X-Token": newTok, "ngrok-skip-browser-warning": "true"}
+    });
+    if (res.status === 403) {
+      msgEl.innerHTML = '<span style="color:var(--red);">❌ PIN/Token salah. Cek PIN_AKSES di skrip Colab.</span>';
+      return;
+    }
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    API_BASE = newBase;
+    TOKEN = newTok;
+    localStorage.setItem("colab_ai_base", API_BASE);
+    localStorage.setItem("colab_ai_token", TOKEN);
+    failCount = 0;
+    lastSig = "";
+    lastMsgCount = -1;
+    document.getElementById("modelSelect").dataset.sig = "";
+    closeModal();
+    syncState(true);
+  } catch (e) {
+    msgEl.innerHTML = '<span style="color:var(--red);">❌ Belum bisa terhubung (' + esc(e.message) + '). Pastikan Colab sudah selesai start & link benar.</span>';
+  }
+}
+
+function setMode(m){
+  currentMode = m;
+  document.getElementById("mChat").classList.toggle("active", m === "chat");
+  document.getElementById("mAgent").classList.toggle("active", m === "opencode");
+  document.getElementById("bWeb").style.display = (m === "chat") ? "inline-block" : "none";
+  promptEl.placeholder = m === "chat"
+    ? "Tanya AI, kirim foto / file..."
+    : "Perintah OpenCode (buat skrip, olah file)...";
+}
+
+function toggleWeb(){
+  useWeb = !useWeb;
+  const el = document.getElementById("bWeb");
+  el.classList.toggle("active", useWeb);
+  el.textContent = useWeb ? "🌐 Web: ON" : "🌐 Web: OFF";
+}
+
+function quickPrompt(txt, mode){
+  if (mode) setMode(mode);
+  promptEl.value = txt;
+  promptEl.focus();
+}
+
+function addFiles(files){
+  for (const f of files) {
+    if (f.size > 12 * 1024 * 1024) { alert("Maksimal 12 MB per file: " + f.name); continue; }
+    const rd = new FileReader();
+    rd.onload = () => {
+      const res = String(rd.result || "");
+      const idx = res.indexOf(",");
+      pendingFiles.push({
+        name: f.name || "gambar.png",
+        mime: f.type || "application/octet-stream",
+        data_b64: idx >= 0 ? res.slice(idx + 1) : res,
+        preview: (f.type || "").startsWith("image/") ? res : ""
+      });
+      renderPending();
+    };
+    rd.readAsDataURL(f);
+  }
+}
+
+function removePending(i){ pendingFiles.splice(i, 1); renderPending(); }
+
+function renderPending(){
+  const bar = document.getElementById("pendingBar");
+  if (!pendingFiles.length) { bar.classList.remove("show"); bar.innerHTML = ""; return; }
+  bar.classList.add("show");
+  bar.innerHTML = pendingFiles.map((f, i) =>
+    '<div class="p-item">' + (f.preview ? '<img src="' + f.preview + '">' : '<span>📄</span>') +
+    '<span class="p-name">' + esc(f.name) + '</span>' +
+    '<button class="p-del" onclick="removePending(' + i + ')">&times;</button></div>'
+  ).join("");
+}
+
+function copyCode(btn){
+  const code = btn.closest(".code-wrap").querySelector("code").textContent;
+  navigator.clipboard.writeText(code).then(() => {
+    btn.textContent = "Tersalin ✓";
+    setTimeout(() => btn.textContent = "Salin", 1400);
+  });
+}
+
+function renderMd(rawText, rawThink){
+  let text = String(rawText || "");
+  let thinks = [];
+  if (rawThink && String(rawThink).trim()) thinks.push(String(rawThink).trim());
+  text = text.replace(/<think>([\s\S]*?)<\/think>/gi, (_, inner) => {
+    if (inner.trim()) thinks.push(inner.trim());
+    return "";
+  });
+  const openIdx = text.search(/<think>/i);
+  if (openIdx !== -1) {
+    const part = text.slice(openIdx).replace(/^<think>/i, "").trim();
+    if (part) thinks.push(part);
+    text = text.slice(0, openIdx);
+  }
+
+  const blocks = [];
+  text = text.replace(/```([a-zA-Z0-9_+-]*)\n?([\s\S]*?)```/g, (_, lang, code) => {
+    const idx = blocks.length;
+    blocks.push(
+      '<div class="code-wrap"><div class="code-head"><span>' + esc(lang || "code") +
+      '</span><button class="copy-btn" onclick="copyCode(this)">Salin</button></div><pre><code>' +
+      esc(code.replace(/\n$/, "")) + '</code></pre></div>'
+    );
+    return "@@CB_" + idx + "@@";
+  });
+
+  let h = esc(text.trim());
+  h = h.replace(/`([^`\n]+)`/g, '<code class="ic">$1</code>');
+  h = h.replace(/^### (.+)$/gm, '<h4>$1</h4>');
+  h = h.replace(/^## (.+)$/gm, '<h3>$1</h3>');
+  h = h.replace(/^# (.+)$/gm, '<h2>$1</h2>');
+  h = h.replace(/^&gt; (.+)$/gm, '<blockquote>$1</blockquote>');
+  h = h.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+  h = h.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+  h = h.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  h = h.replace(/^[-*] (.+)$/gm, '<div class="li">&bull; $1</div>');
+  h = h.replace(/^(\d+)\. (.+)$/gm, '<div class="li"><b>$1.</b> $2</div>');
+  h = h.replace(/\n\n+/g, '<div class="sp"></div>');
+  h = h.replace(/\n/g, '<br>');
+  blocks.forEach((b, i) => { h = h.replace("@@CB_" + i + "@@", b); });
+
+  let out = "";
+  if (thinks.length) {
+    out += '<details class="think-box"><summary>🧠 Proses Penalaran</summary><div class="think-body">' +
+      esc(thinks.join("\n\n")).replace(/\n/g, "<br>") + '</div></details>';
+  }
+  out += '<div class="md">' + (h || (thinks.length ? '<span class="muted">Menyusun jawaban...</span>' : '<span class="muted">Sedang berpikir...</span>')) + '</div>';
+  return out;
+}
+
+function renderMsg(m, i){
+  if (m.role === "user") {
+    let atts = "";
+    if (m.attachments && m.attachments.length) {
+      atts = '<div class="msg-atts">' + m.attachments.map(a => {
+        if (a.is_image && a.saved_name) {
+          const u = API_BASE + "/api/upload/" + encodeURIComponent(a.saved_name) + "?t=" + encodeURIComponent(TOKEN);
+          return '<a href="' + u + '" target="_blank"><img class="att-img" src="' + u + '"></a>';
+        }
+        return '<span class="att-chip">📄 ' + esc(a.name) + '</span>';
+      }).join("") + '</div>';
+    }
+    const bub = m.content ? '<div class="user-bubble">' + esc(m.content).replace(/\n/g, "<br>") + '</div>' : '';
+    return '<div class="msg user" id="m-' + i + '">' + atts + bub +
+      '<div class="meta">' + esc((m.mode||"chat").toUpperCase()) + ' &bull; ' + esc(m.time||"") + '</div></div>';
+  }
+  return '<div class="msg assistant" id="m-' + i + '"><div class="ai-row"><div class="ai-ico">✨</div><div class="ai-col">' +
+    '<div class="ai-body">' + renderMd(m.content, m.thinking) + '</div>' +
+    '<div class="meta">' + esc(m.model||"") + (m.time ? ' &bull; ' + esc(m.time) : '') + '</div>' +
+    '</div></div></div>';
+}
+
+async function api(path, opts = {}){
+  if (!API_BASE) throw new Error("Server belum diisi");
+  opts.headers = Object.assign({
+    "X-Token": TOKEN,
+    "Content-Type": "application/json",
+    "ngrok-skip-browser-warning": "true"
+  }, opts.headers || {});
+  const r = await fetch(API_BASE + path, opts);
+  if (r.status === 403) throw new Error("PIN/Token salah");
+  return await r.json();
+}
+
+async function sendMsg(){
+  if (!API_BASE) { openServerModal(); return; }
+  const txt = promptEl.value.trim();
+  if (!txt && !pendingFiles.length) return;
+  const model = document.getElementById("modelSelect").value;
+  document.getElementById("btnSend").disabled = true;
+  try {
+    const r = await api("/api/chat", {
+      method: "POST",
+      body: JSON.stringify({
+        session_id: currentSid,
+        prompt: txt,
+        mode: currentMode,
+        model: model,
+        use_web: useWeb,
+        attachments: pendingFiles.map(f => ({name: f.name, mime: f.mime, data_b64: f.data_b64}))
+      })
+    });
+    if (r.error) { alert(r.error); document.getElementById("btnSend").disabled = false; return; }
+    currentSid = r.session_id;
+    localStorage.setItem("colab_ai_sid", currentSid);
+    promptEl.value = "";
+    promptEl.style.height = "38px";
+    pendingFiles = [];
+    renderPending();
+    syncState(true);
+  } catch (e) {
+    alert("Gagal kirim: " + e.message);
+    document.getElementById("btnSend").disabled = false;
+  }
+}
+
+async function stopJob(){
+  try { await api("/api/stop", {method: "POST", body: "{}"}); } catch (e) {}
+  syncState(true);
+}
+
+async function createSession(){
+  if (!API_BASE) { openServerModal(); return; }
+  try {
+    const r = await api("/api/sessions/new", {method: "POST", body: "{}"});
+    if (r.session_id) {
+      currentSid = r.session_id;
+      localStorage.setItem("colab_ai_sid", currentSid);
+      lastSig = ""; lastMsgCount = -1;
+      syncState(true);
+    }
+  } catch (e) { openServerModal(); }
+}
+
+function selectSession(sid){
+  currentSid = sid;
+  localStorage.setItem("colab_ai_sid", sid);
+  lastSig = ""; lastMsgCount = -1;
+  closeDrawer();
+  syncState(true);
+}
+
+async function deleteSession(ev, sid){
+  ev.stopPropagation();
+  if (!confirm("Hapus obrolan ini?")) return;
+  const r = await api("/api/sessions/delete", {method: "POST", body: JSON.stringify({session_id: sid})});
+  if (r.active_session_id) {
+    currentSid = r.active_session_id;
+    localStorage.setItem("colab_ai_sid", currentSid);
+  }
+  lastSig = ""; lastMsgCount = -1;
+  syncState(true);
+}
+
+function openModelsModal(){
+  if (!cachedState) { openServerModal(); return; }
+  const inst = cachedState.installed_models || [];
+  const instNames = new Set(inst.map(x => x.name));
+  const presets = cachedState.presets || [];
+
+  let h = '<div style="display:flex;gap:6px;"><input id="customModelIn" class="m-in" placeholder="Tag Ollama / HF (mis. qwen3:14b)"><button class="btn-sm" onclick="pullCustom()">Unduh</button></div>';
+  h += '<div class="d-sec">Siap Pakai di Colab T4</div>';
+  h += inst.map(m =>
+    '<div class="m-row"><div><b>✅ ' + esc(m.name) + '</b><div class="muted" style="font-size:12px;">' + m.size_gb + ' GB</div></div>' +
+    '<div style="display:flex;gap:6px;">' +
+    '<button class="btn-sm" onclick="pickModel(\'' + esc(m.name) + '\')">Pakai</button>' +
+    (inst.length > 1 ? '<button class="btn-sm btn-red" onclick="delModel(\'' + esc(m.name) + '\')">Hapus</button>' : '') +
+    '</div></div>'
+  ).join("");
+
+  h += '<div class="d-sec">Preset Lain (Klik Unduh / Pilih di Dropdown)</div>';
+  h += presets.filter(p => !instNames.has(p.id)).map(p =>
+    '<div class="m-row"><div><b>⬇️ ' + esc(p.id) + '</b><div class="muted" style="font-size:12px;">' + esc(p.desc) + '</div></div>' +
+    '<button class="btn-sm" onclick="startPull(\'' + esc(p.id) + '\')">Unduh</button></div>'
+  ).join("") || '<div class="muted" style="font-size:12.5px;">Semua preset sudah terpasang!</div>';
+  openModal("📦 Kelola & Ganti Model AI", h);
+}
+
+function pickModel(name){
+  document.getElementById("modelSelect").value = name;
+  localStorage.setItem("colab_ai_model", name);
+  closeModal();
+}
+
+function pullCustom(){
+  const val = (document.getElementById("customModelIn").value || "").trim();
+  if (!val) return alert("Masukkan nama tag model dulu.");
+  startPull(val);
+}
+
+async function startPull(tag){
+  const r = await api("/api/models/pull", {method: "POST", body: JSON.stringify({model: tag})});
+  if (r.error) return alert(r.error);
+  closeModal();
+  syncState(false);
+}
+
+async function delModel(tag){
+  if (!confirm("Hapus model " + tag + " dari Colab?")) return;
+  await api("/api/models/delete", {method: "POST", body: JSON.stringify({model: tag})});
+  await syncState(false);
+  openModelsModal();
+}
+
+async function openFilesModal(){
+  if (!API_BASE) { openServerModal(); return; }
+  const r = await api("/api/files");
+  const files = r.files || [];
+  let h = files.length ? files.map(f => {
+    const url = API_BASE + "/api/download?path=" + encodeURIComponent(f.path) + "&t=" + encodeURIComponent(TOKEN);
+    return '<div class="m-row"><div style="min-width:0;overflow:hidden;"><b style="word-break:break-all;">' + esc(f.path) +
+      '</b><div class="muted" style="font-size:11.5px;">' + f.size_kb + ' KB</div></div>' +
+      '<a class="btn-sm" style="text-decoration:none;" href="' + url + '" target="_blank">Unduh</a></div>';
+  }).join("") : '<div class="muted">Belum ada file di workspace.</div>';
+  openModal("📁 File Workspace", h);
+}
+
+function renderOfflineWelcome(){
+  const area = document.getElementById("chatArea");
+  area.innerHTML =
+    '<div class="welcome">' +
+    '<div class="w-title">Colab AI Mobile</div>' +
+    '<div class="w-sub">Belum tersambung ke server Google Colab. Jalankan skrip Colab v1.2, salin link Cloudflare-nya, lalu tekan tombol di bawah.</div>' +
+    '<div class="chips"><button class="btn-sm" onclick="openServerModal()">🔗 Masukkan Link Cloudflare Colab</button></div>' +
+    '</div>';
+}
+
+async function syncState(forceScroll){
+  if (!API_BASE) {
+    const b = document.getElementById("badge");
+    b.textContent = "OFFLINE"; b.className = "badge OFFLINE";
+    renderOfflineWelcome();
+    return;
+  }
+  try {
+    const st = await api("/api/state?session_id=" + encodeURIComponent(currentSid));
+    failCount = 0;
+    cachedState = st;
+    if (st.session_id && st.session_id !== currentSid) {
+      currentSid = st.session_id;
+      localStorage.setItem("colab_ai_sid", currentSid);
+    }
+
+    const badge = document.getElementById("badge");
+    badge.textContent = st.status;
+    badge.className = "badge " + st.status.split(" ")[0];
+    const running = st.status === "RUNNING";
+    document.getElementById("btnSend").style.display = running ? "none" : "flex";
+    document.getElementById("btnSend").disabled = running;
+    document.getElementById("btnStop").style.display = running ? "flex" : "none";
+
+    // Dropdown: Terpasang + Semua Preset
+    const sel = document.getElementById("modelSelect");
+    const instNames = (st.installed_models || []).map(x => x.name);
+    const instSet = new Set(instNames);
+    const presetIds = (st.presets || []).map(p => p.id).filter(id => !instSet.has(id));
+    const allSig = instNames.join(",") + "|" + presetIds.join(",");
+    if (sel.dataset.sig !== allSig) {
+      const savedPref = localStorage.getItem("colab_ai_model") || st.model;
+      const allList = instNames.concat(presetIds);
+      const pick = allList.includes(savedPref) ? savedPref : (instNames[0] || allList[0] || "");
+      let optHtml = "";
+      if (instNames.length) {
+        optHtml += '<optgroup label="Siap Pakai (GPU)">' +
+          instNames.map(n => '<option value="' + esc(n) + '"' + (n === pick ? ' selected' : '') + '>✅ ' + esc(n) + '</option>').join("") +
+          '</optgroup>';
+      }
+      if (presetIds.length) {
+        optHtml += '<optgroup label="Preset (Auto-Unduh)">' +
+          presetIds.map(n => '<option value="' + esc(n) + '"' + (n === pick ? ' selected' : '') + '>⬇️ ' + esc(n) + '</option>').join("") +
+          '</optgroup>';
+      }
+      sel.innerHTML = optHtml;
+      sel.dataset.sig = allSig;
+    }
+
+    // Pull banner
+    const pb = document.getElementById("pullBar");
+    const ps = st.pull || {};
+    if (ps.running) {
+      pb.classList.add("show");
+      document.getElementById("pullText").textContent = "📥 Mengunduh " + ps.model + " (" + ps.percent + "%) — " + (ps.detail || "");
+      document.getElementById("pullFill").style.width = ps.percent + "%";
+    } else if (ps.error) {
+      pb.classList.add("show");
+      document.getElementById("pullText").textContent = "⚠️ " + ps.error;
+      document.getElementById("pullFill").style.width = "0%";
+    } else if (ps.detail && ps.percent === 100) {
+      pb.classList.add("show");
+      document.getElementById("pullText").textContent = ps.detail;
+      document.getElementById("pullFill").style.width = "100%";
+    } else {
+      pb.classList.remove("show");
+    }
+
+    // Sidebar sessions
+    const sList = document.getElementById("sessionList");
+    sList.innerHTML = (st.sessions || []).map(s =>
+      '<div class="sess-item ' + (s.id === currentSid ? 'active' : '') + '" onclick="selectSession(\'' + s.id + '\')">' +
+      '<span class="sess-title">💬 ' + esc(s.title) + '</span>' +
+      '<button class="sess-del" onclick="deleteSession(event,\'' + s.id + '\')">🗑</button></div>'
+    ).join("");
+
+    // Chat messages
+    const area = document.getElementById("chatArea");
+    const atBottom = forceScroll || (area.scrollHeight - area.scrollTop - area.clientHeight) < 90;
+    const msgs = st.messages || [];
+    const last = msgs.length ? msgs[msgs.length - 1] : null;
+    const sig = currentSid + "|" + st.status + "|" + msgs.length + "|" + (last ? (last.content||"").length + ":" + (last.thinking||"").length + ":" + (last.status||"") : "0");
+    if (sig === lastSig) return;
+    lastSig = sig;
+
+    if (!msgs.length) {
+      lastMsgCount = 0;
+      area.innerHTML =
+        '<div class="welcome">' +
+        '<div class="w-title">Halo! Ada yang bisa kubantu?</div>' +
+        '<div class="w-sub">Tersambung ke GPU T4 Colab. Aman pindah aplikasi saat AI berpikir — hasil otomatis tersimpan di server.</div>' +
+        '<div class="chips">' +
+        '<button class="chip" onclick="quickPrompt(\'Bantu analisis masalah ini langkah demi langkah:\', \'chat\')">🧠 Penalaran Mendalam</button>' +
+        '<button class="chip" onclick="quickPrompt(\'Buatkan skrip Python lengkap dan simpan ke workspace untuk...\', \'opencode\')">🛠️ Tugas OpenCode Agent</button>' +
+        '<button class="chip" onclick="document.getElementById(\'fileInput\').click()">📷 Analisis Foto / PDF</button>' +
+        '</div></div>';
+    } else if (lastMsgCount === msgs.length && last && last.role === "assistant") {
+      const el = document.querySelector("#m-" + (msgs.length - 1) + " .ai-body");
+      if (el) el.innerHTML = renderMd(last.content, last.thinking);
+      else area.innerHTML = msgs.map(renderMsg).join("");
+    } else {
+      lastMsgCount = msgs.length;
+      area.innerHTML = msgs.map(renderMsg).join("");
+    }
+    if (atBottom) area.scrollTop = area.scrollHeight;
+  } catch (e) {
+    failCount++;
+    if (failCount >= 2) {
+      const b = document.getElementById("badge");
+      b.textContent = "OFFLINE";
+      b.className = "badge OFFLINE";
+    }
+  }
+}
+
+document.getElementById("modelSelect").addEventListener("change", (e) => {
+  const val = e.target.value;
+  if (!val) return;
+  localStorage.setItem("colab_ai_model", val);
+  const inst = new Set(((cachedState && cachedState.installed_models) || []).map(x => x.name));
+  if (!inst.has(val)) {
+    if (confirm("Model " + val + " belum diunduh di Colab. Unduh sekarang? (Atau klik Batal, nanti otomatis diunduh saat kirim pesan)")) {
+      startPull(val);
+    }
+  }
+});
+
+if (!API_BASE) {
+  renderOfflineWelcome();
+  setTimeout(openServerModal, 350);
+} else {
+  syncState(true);
+}
+setInterval(() => { if (API_BASE) syncState(false); }, 1800);
+</script>
+</body>
+</html>
