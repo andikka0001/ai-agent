@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#131314" />
-  <title>Asisten Colab — Gemini-Style AI Agent</title>
+  <title>Asisten Colab — Gemini-Style AI Agent v2</title>
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
@@ -26,7 +26,7 @@
       --red: #f28b82;
       --yellow: #fdd663;
       --radius: 20px;
-      --sidebar-w: 280px;
+      --sidebar-w: 292px;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -102,23 +102,28 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
-      padding: 9px 12px;
+      gap: 4px;
+      padding: 8px 10px;
       border-radius: 12px;
       cursor: pointer;
       font-size: 13.5px;
       color: var(--text-muted);
-      margin-bottom: 2px;
+      margin-bottom: 3px;
       transition: background 0.15s, color 0.15s;
     }
     .sess-item:hover { background: var(--surface-2); color: var(--text); }
     .sess-item.active { background: var(--accent-bg); color: var(--accent); font-weight: 500; }
-    .sess-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
-    .sess-del {
+    .sess-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }
+    .sess-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+    .sess-act-btn {
       background: none; border: none; color: var(--text-muted);
-      cursor: pointer; padding: 2px 6px; border-radius: 6px; opacity: 0.65;
+      cursor: pointer; padding: 4px 6px; border-radius: 8px;
+      font-size: 13px; line-height: 1; opacity: 0.78;
+      transition: background 0.15s, color 0.15s, opacity 0.15s;
     }
-    .sess-del:hover { color: var(--red); opacity: 1; background: rgba(242,139,130,0.12); }
+    .sess-act-btn:hover { opacity: 1; background: rgba(255,255,255,0.08); color: var(--text); }
+    .sess-act-btn.fwd:hover { color: var(--accent); background: var(--accent-bg); }
+    .sess-act-btn.del:hover { color: var(--red); background: rgba(242,139,130,0.12); }
 
     .sidebar-footer {
       padding: 10px 10px 14px;
@@ -162,26 +167,26 @@
 
     /* Topbar */
     .topbar {
-      padding: 10px 14px;
+      padding: 10px 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
       border-bottom: 1px solid rgba(255,255,255,0.05);
       background: rgba(19,19,20,0.92);
       backdrop-filter: blur(10px);
       z-index: 20;
     }
-    .topbar-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .topbar-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
     .icon-btn {
-      width: 38px; height: 38px;
+      width: 36px; height: 36px;
       border-radius: 50%;
       border: none;
       background: transparent;
       color: var(--text);
       cursor: pointer;
       display: grid; place-items: center;
-      font-size: 18px;
+      font-size: 17px;
       flex-shrink: 0;
     }
     .icon-btn:hover { background: var(--surface-2); }
@@ -191,17 +196,37 @@
       color: var(--text);
       border: 1px solid rgba(255,255,255,0.1);
       border-radius: 999px;
-      padding: 7px 12px;
+      padding: 6px 11px;
       font-size: 13px;
-      max-width: 210px;
+      max-width: 195px;
       outline: none;
       cursor: pointer;
     }
 
     .topbar-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .keep-btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid rgba(255,255,255,0.08);
+      color: var(--text-muted);
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .keep-btn:hover { background: var(--surface-2); color: var(--text); }
+    .keep-btn.on {
+      background: rgba(253, 214, 99, 0.16);
+      border-color: rgba(253, 214, 99, 0.55);
+      color: var(--yellow);
+      font-weight: 600;
+    }
+
     .status-pill {
       display: flex; align-items: center; gap: 6px;
-      padding: 6px 11px;
+      padding: 6px 10px;
       border-radius: 999px;
       background: var(--surface);
       border: 1px solid rgba(255,255,255,0.08);
@@ -215,7 +240,7 @@
 
     /* Telemetry Strip */
     .telemetry-bar {
-      padding: 5px 16px;
+      padding: 5px 14px;
       font-size: 11.5px;
       color: var(--text-muted);
       background: rgba(30,31,32,0.55);
@@ -229,11 +254,75 @@
     .telemetry-bar::-webkit-scrollbar { display: none; }
     .tel-chip b { color: var(--text); font-weight: 500; }
 
+    /* Background Tasks Dock */
+    .bg-dock {
+      display: none;
+      padding: 7px 14px;
+      background: rgba(138, 180, 248, 0.08);
+      border-bottom: 1px solid rgba(138, 180, 248, 0.22);
+      gap: 8px;
+      align-items: center;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+    .bg-dock.show { display: flex; }
+    .bg-chip {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid rgba(138, 180, 248, 0.35);
+      font-size: 12px;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+    .bg-chip .bg-fg-btn {
+      background: var(--accent);
+      color: #0b192c;
+      border: none;
+      border-radius: 999px;
+      padding: 2px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .bg-chip .bg-x-btn {
+      background: none; border: none; color: var(--text-muted);
+      cursor: pointer; font-size: 12px; padding: 0 2px;
+    }
+    .bg-chip .bg-x-btn:hover { color: var(--red); }
+
+    /* Active Running Banner inside Chat (Run to Background button) */
+    .running-banner {
+      display: none;
+      padding: 8px 14px;
+      background: rgba(253, 214, 99, 0.09);
+      border-bottom: 1px solid rgba(253, 214, 99, 0.24);
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--yellow);
+      flex-wrap: wrap;
+    }
+    .running-banner.show { display: flex; }
+    .bg-run-btn {
+      background: rgba(138, 180, 248, 0.2);
+      color: var(--accent);
+      border: 1px solid rgba(138, 180, 248, 0.45);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .bg-run-btn:hover { background: rgba(138, 180, 248, 0.32); }
+
     /* Chat Container */
     .chat-scroll {
       flex: 1;
       overflow-y: auto;
-      padding: 20px 14px 28px;
+      padding: 18px 14px 28px;
       scroll-behavior: smooth;
     }
     .chat-inner {
@@ -241,18 +330,18 @@
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 20px;
+      gap: 18px;
     }
 
     /* Empty / Greeting */
     .welcome {
-      margin: 6vh auto 2vh;
+      margin: 5vh auto 2vh;
       text-align: left;
       max-width: 680px;
       width: 100%;
     }
     .welcome h1 {
-      font-size: clamp(28px, 6vw, 44px);
+      font-size: clamp(26px, 6vw, 42px);
       font-weight: 600;
       letter-spacing: -0.8px;
       background: linear-gradient(90deg, #4285f4, #9b72cb, #d96570);
@@ -260,7 +349,7 @@
       -webkit-text-fill-color: transparent;
       margin-bottom: 8px;
     }
-    .welcome p { color: var(--text-muted); font-size: 16px; margin-bottom: 22px; line-height: 1.5; }
+    .welcome p { color: var(--text-muted); font-size: 15.5px; margin-bottom: 20px; line-height: 1.5; }
     .quick-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
@@ -297,9 +386,9 @@
     .msg-bubble { max-width: 100%; min-width: 0; flex: 1; }
     .msg-row.user .msg-bubble {
       flex: 0 1 auto;
-      max-width: min(85%, 640px);
+      max-width: min(86%, 640px);
       background: var(--surface-2);
-      padding: 12px 16px;
+      padding: 12px 15px 9px;
       border-radius: 20px 20px 6px 20px;
       font-size: 15px;
       line-height: 1.55;
@@ -315,7 +404,54 @@
       background: var(--surface-2); color: var(--text-muted);
     }
     .badge.agent { background: var(--agent-bg); color: var(--agent); }
-    .badge.web { background: rgba(129,201,149,0.16); color: var(--green); }
+    .badge.err { background: rgba(242,139,130,0.16); color: var(--red); }
+    .badge.run { background: rgba(253,214,99,0.16); color: var(--yellow); }
+
+    /* Universal Message Action Bar (Copy on EVERY message) */
+    .msg-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+    .msg-row.user .msg-actions {
+      justify-content: flex-end;
+      margin-top: 6px;
+    }
+    .copy-msg-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255,255,255,0.06);
+      color: var(--text-muted);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .copy-msg-btn:hover { background: rgba(255,255,255,0.14); color: var(--text); }
+    .copy-msg-btn.copied { color: var(--green); border-color: rgba(129,201,149,0.45); }
+
+    /* Forwarded Context Box */
+    details.ctx-box {
+      background: rgba(138, 180, 248, 0.08);
+      border: 1px solid rgba(138, 180, 248, 0.28);
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 13px;
+      color: var(--text);
+    }
+    details.ctx-box summary {
+      cursor: pointer; font-weight: 600; color: var(--accent); user-select: none;
+    }
+    details.ctx-box pre {
+      white-space: pre-wrap; margin-top: 8px; font-family: ui-monospace, monospace;
+      font-size: 11.5px; line-height: 1.5; max-height: 260px; overflow-y: auto;
+      color: var(--text-muted);
+    }
 
     /* Thinking Accordion */
     details.thinking-box {
@@ -446,8 +582,8 @@
       font-size: 15.5px;
       line-height: 1.5;
       resize: none;
-      max-height: 180px;
-      min-height: 26px;
+      max-height: 190px;
+      min-height: 28px;
       padding: 4px 6px;
       font-family: inherit;
     }
@@ -472,6 +608,7 @@
     .tool-pill.active-agent { background: var(--agent-bg); color: var(--agent); border-color: rgba(197,138,249,0.5); font-weight: 600; }
     .tool-pill.active-web { background: rgba(129,201,149,0.16); color: var(--green); border-color: rgba(129,201,149,0.5); font-weight: 600; }
 
+    .send-group { display: flex; align-items: center; gap: 6px; }
     .send-btn {
       width: 40px; height: 40px;
       border-radius: 50%;
@@ -558,6 +695,7 @@
       background: #2b2d30; color: #fff; padding: 9px 16px; border-radius: 999px;
       font-size: 13px; z-index: 100; opacity: 0; pointer-events: none;
       transition: opacity 0.2s; border: 1px solid rgba(255,255,255,0.12);
+      max-width: 90vw; text-align: center;
     }
     .toast.show { opacity: 1; }
 
@@ -567,7 +705,8 @@
       .sidebar { position: fixed; top: 0; bottom: 0; left: 0; transform: translateX(-100%); }
       .sidebar.open { transform: translateX(0); }
       .backdrop.show { display: block; }
-      .model-select { max-width: 145px; font-size: 12px; }
+      .model-select { max-width: 125px; font-size: 12px; }
+      .keep-btn span.lbl { display: none; }
     }
   </style>
 </head>
@@ -599,6 +738,9 @@
         <select id="modelSelect" class="model-select" title="Pilih Model AI"></select>
       </div>
       <div class="topbar-right">
+        <button id="keepScreenBtn" class="keep-btn" onclick="toggleKeepScreen()" title="Keep Screen On (Layar Tidak Mati)">
+          <span>☀️</span><span class="lbl">Keep Screen</span>
+        </button>
         <button class="icon-btn" onclick="openModal('diskModal'); loadDiskFiles();" title="Colab Disk & Upload/Download">📁</button>
         <div class="status-pill" onclick="openModal('connModal')" title="Pengaturan Koneksi Server Colab">
           <span id="statusDot" class="dot"></span>
@@ -611,6 +753,15 @@
       <span class="tel-chip">Hubungkan URL Colab Cloudflare di tombol <b>Offline ↗</b></span>
     </div>
 
+    <!-- BACKGROUND TASKS DOCK (Foreground ulang kapan saja) -->
+    <div id="bgDock" class="bg-dock"></div>
+
+    <!-- RUNNING BANNER (Run to Background tanpa memutus chat) -->
+    <div id="runningBanner" class="running-banner">
+      <span>⏳ <b id="runningBannerText">AI sedang memproses tugas di obrolan ini...</b></span>
+      <button class="bg-run-btn" onclick="runCurrentToBackground()">⬇️ Run to Background & New Task</button>
+    </div>
+
     <section id="chatScroll" class="chat-scroll">
       <div id="chatInner" class="chat-inner"></div>
     </section>
@@ -618,7 +769,7 @@
     <footer class="composer-wrap">
       <div class="composer-box">
         <div id="pendingFiles" class="pending-files"></div>
-        <textarea id="promptInput" class="composer-input" rows="1" placeholder="Tanya apa saja, atau aktifkan Mode Agent untuk buat/edit file..."></textarea>
+        <textarea id="promptInput" class="composer-input" rows="1" placeholder="Tulis pesan... (Enter = baris baru, tombol ➤ untuk kirim)"></textarea>
         <div class="composer-bar">
           <div class="composer-tools">
             <label class="tool-pill" title="Lampirkan file apa saja (Foto, PDF, DOCX, ZIP, APK, Kode)">
@@ -629,7 +780,9 @@
             <button id="btnWeb" class="tool-pill" onclick="toggleWeb()" title="Aktifkan pencarian internet real-time">🌐 Web</button>
             <button class="tool-pill" onclick="sendQuick('email-remot status')" title="Cek status Email Remote 2 Arah">📧 Email</button>
           </div>
-          <button id="sendBtn" class="send-btn" onclick="handleSendOrStop()" title="Kirim">➤</button>
+          <div class="send-group">
+            <button id="sendBtn" class="send-btn" onclick="handleSendOrStop()" title="Kirim">➤</button>
+          </div>
         </div>
       </div>
     </footer>
@@ -683,7 +836,7 @@
   </div>
 </div>
 
-<!-- MODAL: COLAB DISK (UPLOAD LANGSUNG KE COLAB DISK & DOWNLOAD KE HP) -->
+<!-- MODAL: COLAB DISK -->
 <div id="diskModal" class="modal-bg" onclick="if(event.target===this) closeModal('diskModal')">
   <div class="modal">
     <div class="modal-head">
@@ -757,9 +910,10 @@
     baseUrl: localStorage.getItem('colab_base_url') || '',
     token: localStorage.getItem('colab_token') || 'colab123',
     sessionId: localStorage.getItem('colab_sid') || '',
-    mode: 'chat', // 'chat' | 'agent'
+    mode: 'chat',
     useWeb: false,
-    selectedModel: localStorage.getItem('colab_model') || ''
+    selectedModel: localStorage.getItem('colab_model') || '',
+    keepScreen: localStorage.getItem('colab_keep_screen') === '1'
   };
 
   let appState = null;
@@ -768,7 +922,18 @@
   let qrScanner = null;
   let lastRenderedHash = '';
 
-  // Auto-detect ?server=...&t=... from GitHub Pages URL query
+  // Raw message cache for universal Copy button (works on RUNNING, ERROR, DONE, anything)
+  let renderedRawMsgs = [];
+
+  // Background Tasks & Auto-Queue + Parallel Direct /v1 Stream
+  let bgTasks = [];       // [{ sessionId, title, status: 'RUNNING'|'DONE'|'ERROR' }]
+  let queuedJobs = [];    // [{ payload, previewMsg }]
+  let localOverlays = {}; // { [sessionId]: [extraLocalMsgs] } for parallel /v1 chat or queued messages
+  let activeRunningSid = '';
+
+  // Keep Screen (Wake Lock API)
+  let wakeLockSentinel = null;
+
   (function initFromQuery() {
     const qs = new URLSearchParams(location.search);
     if (qs.get('server')) {
@@ -776,8 +941,58 @@
     }
     document.getElementById('inpUrl').value = CFG.baseUrl;
     document.getElementById('inpToken').value = CFG.token;
+    if (CFG.keepScreen) enableWakeLock(true);
   })();
 
+  // ==================== KEEP SCREEN ON (WAKE LOCK) ====================
+  async function enableWakeLock(silent = false) {
+    const btn = document.getElementById('keepScreenBtn');
+    if ('wakeLock' in navigator) {
+      try {
+        wakeLockSentinel = await navigator.wakeLock.request('screen');
+        wakeLockSentinel.addEventListener('release', () => {
+          if (CFG.keepScreen && document.visibilityState === 'visible') {
+            enableWakeLock(true);
+          }
+        });
+        CFG.keepScreen = true;
+        localStorage.setItem('colab_keep_screen', '1');
+        btn.classList.add('on');
+        if (!silent) showToast('☀️ Keep Screen Aktif — layar tidak akan mati');
+      } catch (err) {
+        CFG.keepScreen = false;
+        localStorage.setItem('colab_keep_screen', '0');
+        btn.classList.remove('on');
+        if (!silent) showToast('⚠️ Keep Screen gagal: ' + err.message);
+      }
+    } else {
+      if (!silent) showToast('⚠️ Browser ini belum mendukung Wake Lock API');
+    }
+  }
+
+  async function disableWakeLock() {
+    CFG.keepScreen = false;
+    localStorage.setItem('colab_keep_screen', '0');
+    document.getElementById('keepScreenBtn').classList.remove('on');
+    if (wakeLockSentinel) {
+      try { await wakeLockSentinel.release(); } catch (_) {}
+      wakeLockSentinel = null;
+    }
+    showToast('🌙 Keep Screen Dimatikan');
+  }
+
+  function toggleKeepScreen() {
+    if (CFG.keepScreen) disableWakeLock();
+    else enableWakeLock(false);
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && CFG.keepScreen && !wakeLockSentinel) {
+      enableWakeLock(true);
+    }
+  });
+
+  // ==================== HELPERS ====================
   function parseAndStoreUrl(rawUrl, fallbackToken) {
     let u = (rawUrl || '').trim();
     let tok = (fallbackToken || CFG.token || 'colab123').trim();
@@ -820,7 +1035,6 @@
     if (id === 'connModal' && qrScanner) stopQrScanner();
   }
 
-  // ==================== API HELPER ====================
   async function apiFetch(path, options = {}) {
     if (!CFG.baseUrl) throw new Error('URL Server Colab belum diatur.');
     const sep = path.includes('?') ? '&' : '?';
@@ -834,7 +1048,9 @@
     if (!res.ok) {
       let errTxt = `HTTP ${res.status}`;
       try { const j = await res.json(); errTxt = j.error?.message || j.error || errTxt; } catch (_) {}
-      throw new Error(errTxt);
+      const err = new Error(errTxt);
+      err.status = res.status;
+      throw err;
     }
     return res.json();
   }
@@ -857,6 +1073,143 @@
     showToast(`⬇️ Mengunduh ${fileName || relPath} ke HP...`);
   }
 
+  // ==================== BACKGROUND TASK MANAGER ====================
+  function isCurrentSessionRunning() {
+    if (!appState) return false;
+    if (appState.status === 'RUNNING') {
+      const msgs = appState.messages || [];
+      const last = msgs[msgs.length - 1];
+      if (last && last.role === 'assistant' && last.status === 'RUNNING') return true;
+      if (activeRunningSid && activeRunningSid === CFG.sessionId) return true;
+    }
+    return false;
+  }
+
+  function renderBgDock() {
+    const dock = document.getElementById('bgDock');
+    const visible = bgTasks.filter(t => t.sessionId !== CFG.sessionId);
+    if (!visible.length) {
+      dock.classList.remove('show');
+      dock.innerHTML = '';
+      return;
+    }
+    dock.classList.add('show');
+    dock.innerHTML = `<span style="font-size:11.5px;color:var(--accent);font-weight:600;">⚡ Background:</span>` + visible.map(t => {
+      const icon = t.status === 'RUNNING' ? '⏳' : (t.status === 'DONE' ? '✅' : '⚠️');
+      return `
+        <div class="bg-chip">
+          <span>${icon} <b>${escHtml(t.title)}</b></span>
+          <button class="bg-fg-btn" onclick="foregroundTask('${escAttr(t.sessionId)}')">⬆️ Foreground</button>
+          <button class="bg-x-btn" onclick="dismissBgTask('${escAttr(t.sessionId)}')" title="Tutup chip">✕</button>
+        </div>`;
+    }).join('');
+  }
+
+  async function runCurrentToBackground() {
+    if (!CFG.sessionId) return;
+    const curSess = (appState?.sessions || []).find(s => s.id === CFG.sessionId);
+    const title = (curSess?.title || 'Tugas Berjalan').slice(0, 26);
+    if (!bgTasks.some(t => t.sessionId === CFG.sessionId)) {
+      bgTasks.push({ sessionId: CFG.sessionId, title, status: 'RUNNING' });
+    }
+    activeRunningSid = CFG.sessionId;
+    showToast(`⬇️ "${title}" berjalan di background. Membuka New Task...`);
+    await newSession();
+    renderBgDock();
+  }
+
+  async function foregroundTask(sid) {
+    CFG.sessionId = sid;
+    localStorage.setItem('colab_sid', sid);
+    renderBgDock();
+    showToast('⬆️ Kembali ke obrolan Foreground');
+    await syncState(true);
+  }
+
+  function dismissBgTask(sid) {
+    bgTasks = bgTasks.filter(t => t.sessionId !== sid);
+    renderBgDock();
+  }
+
+  async function processQueuedJobsIfIdle() {
+    if (!queuedJobs.length) return;
+    if (appState && appState.status === 'RUNNING') return;
+    const next = queuedJobs.shift();
+    if (!next) return;
+    try {
+      const sid = next.payload.session_id;
+      if (localOverlays[sid]) delete localOverlays[sid];
+      await apiFetch('/api/chat', { method: 'POST', body: next.payload });
+      activeRunningSid = sid;
+      showToast('🚀 Tugas antrean mulai diproses Colab!');
+      await syncState(true);
+    } catch (e) {
+      showToast('⚠️ Antrean gagal dijalankan: ' + e.message);
+    }
+  }
+
+  // ==================== FORWARD HISTORY -> NEW CHAT WITH FULL MEMORY ====================
+  async function forwardSessionToNewChat(sourceSid, sourceTitle) {
+    toggleSidebar(false);
+    showToast(`↪ Memuat memori penuh dari "${sourceTitle}"...`);
+    try {
+      const srcData = await apiFetch('/api/state?session_id=' + encodeURIComponent(sourceSid));
+      const srcMsgs = srcData.messages || [];
+      if (!srcMsgs.length) {
+        showToast('Histori obrolan ini masih kosong.');
+        return;
+      }
+
+      // Build complete memory transcript so the new chat is never blind
+      const lines = srcMsgs.map((m, idx) => {
+        const who = m.role === 'user' ? 'USER' : `ASSISTANT (${m.model || 'AI'})`;
+        const cleanBody = (m.content || '').trim();
+        return `[#${idx + 1} ${who}]:\n${cleanBody}`;
+      });
+      const fullTranscript = lines.join('\n\n---\n\n');
+      const ctxHeader = `[MEMORI_KONTEKS_FULL|${sourceTitle}|${srcMsgs.length} pesan]\nBerikut adalah riwayat percakapan lengkap dari obrolan sebelumnya ("${sourceTitle}") sebagai memori konteks penuh untuk tugas baru ini. Gunakan seluruh informasi, kode, dan keputusan di bawah ini agar tidak kehilangan konteks:\n\n${fullTranscript}`;
+
+      const newRes = await apiFetch('/api/sessions/new', { method: 'POST', body: {} });
+      const newSid = newRes.session_id;
+      const nowTime = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+
+      await apiFetch('/api/sessions/append_cloud', {
+        method: 'POST',
+        body: {
+          session_id: newSid,
+          title: `↪ ${sourceTitle}`.slice(0, 34),
+          user_msg: {
+            role: 'user',
+            content: ctxHeader,
+            mode: 'context',
+            time: nowTime,
+            attachments: []
+          },
+          assistant_msg: {
+            role: 'assistant',
+            content: `✅ **Memori penuh dari "${sourceTitle}" (${srcMsgs.length} pesan) sudah dimuat ke obrolan baru ini.**\n\nSilakan ketik tugas atau pertanyaan lanjutannya—saya sudah mengingat semua konteks sebelumnya.`,
+            thinking: '',
+            sources: [],
+            generated_files: [],
+            mode: 'chat',
+            model: 'Memori Konteks',
+            status: 'DONE',
+            time: nowTime,
+            tokens: { prompt: 0, completion: 0, total: 0 }
+          }
+        }
+      });
+
+      CFG.sessionId = newSid;
+      localStorage.setItem('colab_sid', newSid);
+      await syncState(true);
+      showToast(`✅ New Chat siap dengan memori penuh "${sourceTitle}"`);
+      document.getElementById('promptInput').focus();
+    } catch (e) {
+      showToast('❌ Gagal forward memori: ' + e.message);
+    }
+  }
+
   // ==================== SYNC STATE ====================
   async function syncState(forceRender = false) {
     if (!CFG.baseUrl) {
@@ -870,21 +1223,44 @@
       CFG.sessionId = data.session_id;
       localStorage.setItem('colab_sid', CFG.sessionId);
 
-      // Update connection status
+      // Track background tasks completion
+      if (data.status !== 'RUNNING') {
+        bgTasks.forEach(t => {
+          if (t.status === 'RUNNING') {
+            t.status = data.status === 'ERROR' ? 'ERROR' : 'DONE';
+            showToast(`✅ Tugas background "${t.title}" selesai!`);
+          }
+        });
+        activeRunningSid = '';
+        processQueuedJobsIfIdle();
+      } else {
+        const lastM = (data.messages || []).slice(-1)[0];
+        if (lastM && lastM.role === 'assistant' && lastM.status === 'RUNNING') {
+          activeRunningSid = CFG.sessionId;
+        }
+      }
+
+      const curRunning = isCurrentSessionRunning();
+      document.getElementById('runningBanner').classList.toggle('show', curRunning);
+      renderBgDock();
+
+      // Update connection status pill
       const dot = document.getElementById('statusDot');
       const stTxt = document.getElementById('statusText');
       if (data.status === 'RUNNING') {
-        dot.className = 'dot busy'; stTxt.textContent = 'Memproses...';
+        dot.className = 'dot busy';
+        stTxt.textContent = curRunning ? 'Memproses...' : 'BG Aktif';
       } else {
-        dot.className = 'dot ok'; stTxt.textContent = 'Online';
+        dot.className = 'dot ok';
+        stTxt.textContent = 'Online';
       }
 
-      updateSendButton(data.status === 'RUNNING');
+      // Send button only turns to Stop if CURRENT viewed session is running!
+      updateSendButton(curRunning);
       renderTelemetry(data.telemetry, data.github);
       renderModels(data.installed_models, data.presets, data.model);
       renderSessions(data.sessions, data.session_id);
 
-      // Pull status
       if (data.pull) {
         const ps = document.getElementById('pullStatus');
         if (data.pull.running) ps.textContent = `📥 Mengunduh ${data.pull.model}: ${data.pull.percent}% (${data.pull.detail})`;
@@ -897,10 +1273,11 @@
       }
       if (data.term_cwd) document.getElementById('termCwd').textContent = data.term_cwd;
 
-      const hash = JSON.stringify([data.session_id, data.status, data.messages]);
+      const combinedMsgs = [...(data.messages || []), ...(localOverlays[CFG.sessionId] || [])];
+      const hash = JSON.stringify([data.session_id, data.status, combinedMsgs]);
       if (forceRender || hash !== lastRenderedHash) {
         lastRenderedHash = hash;
-        renderMessages(data.messages || []);
+        renderMessages(combinedMsgs);
       }
     } catch (e) {
       document.getElementById('statusDot').className = 'dot';
@@ -948,12 +1325,17 @@
 
   function renderSessions(list = [], activeId = '') {
     const el = document.getElementById('sessList');
-    el.innerHTML = list.map(s => `
-      <div class="sess-item ${s.id === activeId ? 'active' : ''}" onclick="selectSession('${escAttr(s.id)}')">
-        <span class="sess-title">💬 ${escHtml(s.title || 'Obrolan Baru')}</span>
-        <button class="sess-del" onclick="event.stopPropagation(); deleteSession('${escAttr(s.id)}')" title="Hapus">🗑</button>
-      </div>
-    `).join('');
+    el.innerHTML = list.map(s => {
+      const isBg = bgTasks.some(t => t.sessionId === s.id && t.status === 'RUNNING');
+      return `
+        <div class="sess-item ${s.id === activeId ? 'active' : ''}" onclick="selectSession('${escAttr(s.id)}')">
+          <span class="sess-title">${isBg ? '⏳' : '💬'} ${escHtml(s.title || 'Obrolan Baru')}</span>
+          <div class="sess-actions">
+            <button class="sess-act-btn fwd" onclick="event.stopPropagation(); forwardSessionToNewChat('${escAttr(s.id)}', '${escAttr(s.title || 'Obrolan')}')" title="Forward ke Obrolan Baru dengan Memori Penuh">↪</button>
+            <button class="sess-act-btn del" onclick="event.stopPropagation(); deleteSession('${escAttr(s.id)}')" title="Hapus">🗑</button>
+          </div>
+        </div>`;
+    }).join('');
   }
 
   // ==================== MARKDOWN & MESSAGES ====================
@@ -987,10 +1369,38 @@
 
   window.copyCode = function(btn) {
     const text = btn.closest('.code-wrap').dataset.raw || '';
-    navigator.clipboard.writeText(text);
+    copyTextFallback(text);
     btn.textContent = 'Tersalin ✓';
     setTimeout(() => btn.textContent = 'Salin', 1500);
   };
+
+  window.copyMsg = function(idx, btn) {
+    const raw = renderedRawMsgs[idx] || '';
+    copyTextFallback(raw);
+    btn.classList.add('copied');
+    const old = btn.innerHTML;
+    btn.innerHTML = '✓ Tersalin';
+    showToast('📋 Pesan disalin ke clipboard');
+    setTimeout(() => { btn.classList.remove('copied'); btn.innerHTML = old; }, 1400);
+  };
+
+  function copyTextFallback(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).catch(() => legacyCopy(text));
+    } else {
+      legacyCopy(text);
+    }
+  }
+  function legacyCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (_) {}
+    ta.remove();
+  }
 
   window.saveCodeToDevice = function(btn, lang) {
     const text = btn.closest('.code-wrap').dataset.raw || '';
@@ -1011,7 +1421,7 @@
     inner.innerHTML = `
       <div class="welcome">
         <h1>Halo, mau kerjakan apa?</h1>
-        <p>Terhubung ke GPU Colab kamu dengan <b>Mode AI Agent</b>, <b>Web Search</b>, <b>Email Remote</b>, dan transfer file dua arah (HP ↔ Colab Disk).</p>
+        <p>Terhubung ke GPU Colab dengan <b>Mode AI Agent</b>, <b>Run to Background</b>, <b>Forward Memori Penuh</b>, <b>Keep Screen</b>, dan transfer file dua arah (HP ↔ Colab Disk).</p>
         <div class="quick-grid">
           <div class="quick-card" onclick="useQuickPrompt('Buat aplikasi web kalkulator modern dalam file index.html dan simpan ke folder kerja.', true)">
             <span>🤖</span><b>Mode AI Agent</b><br/>Buat file kode otomatis & langsung unduh ke HP
@@ -1034,14 +1444,38 @@
     const scroller = document.getElementById('chatScroll');
     const nearBottom = (scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight) < 160;
 
+    renderedRawMsgs = [];
+
     if (!msgs || msgs.length === 0) {
       inner.innerHTML = '';
       renderWelcomeIfEmpty();
       return;
     }
 
-    inner.innerHTML = msgs.map(m => {
+    inner.innerHTML = msgs.map((m, idx) => {
+      // Store raw copyable text for EVERY single message regardless of status (RUNNING, ERROR, STOPPED, DONE)
+      const copyableText = (m.content || '') || (m.thinking ? `[Thinking]\n${m.thinking}` : '(Sedang memproses...)');
+      renderedRawMsgs[idx] = copyableText;
+
       if (m.role === 'user') {
+        // Check if this is a Forwarded Full-Memory context block
+        const rawC = m.content || '';
+        const ctxMatch = rawC.match(/^\[MEMORI_KONTEKS_FULL\|([^|\]]+)\|([^\]]+)\]\n([\s\S]*)$/);
+        if (ctxMatch) {
+          return `
+            <div class="msg-row user">
+              <div class="msg-bubble" style="background:transparent;padding:0;max-width:100%;">
+                <details class="ctx-box">
+                  <summary>↪ Memori Penuh Dimuat dari: "${escHtml(ctxMatch[1])}" (${escHtml(ctxMatch[2])})</summary>
+                  <pre>${escHtml(ctxMatch[3])}</pre>
+                </details>
+                <div class="msg-actions">
+                  <button class="copy-msg-btn" onclick="copyMsg(${idx}, this)">📋 Salin Konteks</button>
+                </div>
+              </div>
+            </div>`;
+        }
+
         const attsHtml = (m.attachments || []).map(a => {
           if (a.is_image && a.saved_name) {
             const u = uploadPreviewUrl(a.saved_name);
@@ -1049,16 +1483,23 @@
           }
           return `<a class="file-card" href="${fileDownloadUrl('uploads/' + a.saved_name)}" target="_blank">📄 ${escHtml(a.name)}</a>`;
         }).join('');
+
         return `
           <div class="msg-row user">
             <div class="msg-bubble">
-              <div>${escHtml(m.content || '')}</div>
+              <div>${escHtml(rawC)}</div>
               ${attsHtml ? `<div class="att-grid">${attsHtml}</div>` : ''}
+              <div class="msg-actions">
+                <button class="copy-msg-btn" onclick="copyMsg(${idx}, this)">📋 Salin</button>
+              </div>
             </div>
           </div>`;
       }
 
       const isAgent = m.mode === 'agent' || m.mode === 'opencode';
+      const isErr = (m.status || '').toUpperCase().includes('ERROR');
+      const isRun = m.status === 'RUNNING';
+
       const thinkHtml = m.thinking ? `
         <details class="thinking-box">
           <summary>💭 Proses Berpikir (Thinking)</summary>
@@ -1081,7 +1522,7 @@
 
       const contentHtml = m.content
         ? renderMarkdown(m.content)
-        : (m.status === 'RUNNING' ? '<span style="color:var(--accent)">✦ Sedang berpikir...</span>' : '');
+        : (isRun ? '<span style="color:var(--accent)">✦ Sedang berpikir...</span>' : '<span style="color:var(--text-muted)">(Kosong)</span>');
 
       return `
         <div class="msg-row assistant">
@@ -1090,6 +1531,8 @@
             <div class="msg-meta">
               <b>${escHtml(m.model || 'Asisten Colab')}</b>
               ${isAgent ? '<span class="badge agent">AI Agent</span>' : ''}
+              ${isRun ? '<span class="badge run">⏳ Proses</span>' : ''}
+              ${isErr ? '<span class="badge err">⚠️ Error</span>' : ''}
               ${m.time ? `<span>${escHtml(m.time)}</span>` : ''}
               ${m.tokens?.total ? `<span>${m.tokens.total} tok</span>` : ''}
             </div>
@@ -1097,6 +1540,10 @@
             <div class="md-body">${contentHtml}</div>
             ${filesHtml}
             ${srcHtml}
+            <div class="msg-actions">
+              <button class="copy-msg-btn" onclick="copyMsg(${idx}, this)">📋 Salin</button>
+              ${isRun ? `<button class="copy-msg-btn" onclick="runCurrentToBackground()" style="color:var(--accent);border-color:rgba(138,180,248,0.4);">⬇️ Run to Background</button>` : ''}
+            </div>
           </div>
         </div>`;
     }).join('');
@@ -1104,18 +1551,13 @@
     if (nearBottom) scroller.scrollTop = scroller.scrollHeight;
   }
 
-  // ==================== COMPOSER & FILE ATTACHMENTS ====================
+  // ==================== COMPOSER (ENTER = NEWLINE LIKE MOBILE) ====================
   const promptInput = document.getElementById('promptInput');
   promptInput.addEventListener('input', () => {
     promptInput.style.height = 'auto';
-    promptInput.style.height = Math.min(promptInput.scrollHeight, 180) + 'px';
+    promptInput.style.height = Math.min(promptInput.scrollHeight, 190) + 'px';
   });
-  promptInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      if (!appState || appState.status !== 'RUNNING') sendMessage();
-    }
-  });
+  // Intentionally NO Enter-to-send keydown listener: Enter always inserts a newline like mobile keyboard!
 
   function toggleAgent() {
     CFG.mode = CFG.mode === 'agent' ? 'chat' : 'agent';
@@ -1127,15 +1569,15 @@
     document.getElementById('btnWeb').classList.toggle('active-web', CFG.useWeb);
     showToast(CFG.useWeb ? '🌐 Web Search Real-Time Aktif' : '🌐 Web Search Nonaktif');
   }
-  function updateSendButton(isRunning) {
+  function updateSendButton(isCurRunning) {
     const btn = document.getElementById('sendBtn');
-    btn.classList.toggle('stop', isRunning);
-    btn.textContent = isRunning ? '■' : '➤';
-    btn.title = isRunning ? 'Hentikan' : 'Kirim';
+    btn.classList.toggle('stop', isCurRunning);
+    btn.textContent = isCurRunning ? '■' : '➤';
+    btn.title = isCurRunning ? 'Hentikan' : 'Kirim';
   }
 
   function handleSendOrStop() {
-    if (appState && appState.status === 'RUNNING') stopJob();
+    if (isCurrentSessionRunning()) stopJob();
     else sendMessage();
   }
 
@@ -1158,14 +1600,67 @@
     sendMessage();
   }
 
+  // Parallel chat via /v1/chat/completions when another session is running in background!
+  async function runParallelV1Chat(sid, payload, uMsg, aMsg) {
+    const prior = (appState?.messages || []).slice(-12).map(m => ({ role: m.role, content: m.content || '' }));
+    const sys = appState?.persona || 'Kamu adalah Asisten Colab yang cerdas dan rapi.';
+    const messages = [{ role: 'system', content: sys }, ...prior, { role: 'user', content: payload.prompt }];
+
+    const res = await fetch(`${CFG.baseUrl}/v1/chat/completions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${CFG.token}`,
+        'X-Token': CFG.token
+      },
+      body: JSON.stringify({ model: payload.model, messages, stream: true })
+    });
+
+    if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
+
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '';
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const lines = buf.split('\n');
+      buf = lines.pop() || '';
+      for (const ln of lines) {
+        const s = ln.trim();
+        if (!s.startsWith('data:')) continue;
+        const raw = s.slice(5).trim();
+        if (raw === '[DONE]') continue;
+        try {
+          const j = JSON.parse(raw);
+          const delta = j.choices?.[0]?.delta || {};
+          if (delta.reasoning_content) aMsg.thinking += delta.reasoning_content;
+          if (delta.content) aMsg.content += delta.content;
+          renderMessages([...(appState?.messages || []), ...(localOverlays[sid] || [])]);
+        } catch (_) {}
+      }
+    }
+
+    aMsg.status = 'DONE';
+    aMsg.time = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    await apiFetch('/api/sessions/append_cloud', {
+      method: 'POST',
+      body: { session_id: sid, title: payload.prompt.slice(0, 34), user_msg: uMsg, assistant_msg: aMsg }
+    });
+    delete localOverlays[sid];
+    await syncState(true);
+  }
+
   async function sendMessage() {
     const text = promptInput.value.trim();
     if (!text && pendingAttachments.length === 0) return;
     if (!CFG.baseUrl) { openModal('connModal'); showToast('Masukkan link Cloudflare Colab dulu'); return; }
 
     const model = document.getElementById('modelSelect').value || CFG.selectedModel;
+    const sid = CFG.sessionId;
     const payload = {
-      session_id: CFG.sessionId,
+      session_id: sid,
       prompt: text,
       mode: CFG.mode,
       model: model,
@@ -1181,14 +1676,44 @@
     try {
       const res = await apiFetch('/api/chat', { method: 'POST', body: payload });
       if (res.session_id) CFG.sessionId = res.session_id;
+      activeRunningSid = CFG.sessionId;
       await syncState(true);
       document.getElementById('chatScroll').scrollTop = 9999999;
     } catch (e) {
-      showToast('❌ ' + e.message);
+      // If backend is busy with a backgrounded chat (HTTP 409), DO NOT stop the old chat!
+      if (e.status === 409) {
+        const nowTime = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        const uMsg = { role: 'user', content: text, mode: payload.mode, time: nowTime, attachments: [] };
+        const aMsg = {
+          role: 'assistant', content: '', thinking: '', sources: [], generated_files: [],
+          mode: payload.mode, model: model, status: 'RUNNING', time: '', tokens: { prompt: 0, completion: 0, total: 0 }
+        };
+        localOverlays[sid] = [uMsg, aMsg];
+        renderMessages([...(appState?.messages || []), ...localOverlays[sid]]);
+
+        // For Chat mode without attachments/web, stream directly in parallel via /v1!
+        if (payload.mode === 'chat' && !payload.use_web && !payload.attachments.length) {
+          showToast('⚡ Chat baru berjalan paralel tanpa memutus chat background!');
+          try {
+            await runParallelV1Chat(sid, payload, uMsg, aMsg);
+            return;
+          } catch (_) {
+            // Fallback to Auto-Queue if /v1 busy or unavailable
+          }
+        }
+
+        // Auto-queue cleanly without interrupting background task
+        aMsg.content = '⏳ **Masuk antrean otomatis** — chat lama tetap jalan di background. Tugas ini akan otomatis mulai tepat saat tugas background selesai.';
+        queuedJobs.push({ payload });
+        renderMessages([...(appState?.messages || []), ...localOverlays[sid]]);
+        showToast('⏳ Masuk antrean otomatis (chat background tidak terputus)');
+      } else {
+        showToast('❌ ' + e.message);
+      }
     }
   }
 
-  // File Input (Accepts ANY file type)
+  // ==================== FILE ATTACHMENTS ====================
   document.getElementById('fileInput').addEventListener('change', (e) => {
     addFilesToPending(e.target.files);
     e.target.value = '';
@@ -1235,7 +1760,6 @@
   }
   window.removePending = function(idx) { pendingAttachments.splice(idx, 1); renderPendingFiles(); };
 
-  // Drag & Drop + Clipboard Paste
   window.addEventListener('dragover', (e) => { e.preventDefault(); document.getElementById('dropOverlay').classList.add('show'); });
   window.addEventListener('dragleave', (e) => { if (e.target.id === 'dropOverlay') document.getElementById('dropOverlay').classList.remove('show'); });
   window.addEventListener('drop', (e) => {
@@ -1248,7 +1772,7 @@
     if (files && files.length) addFilesToPending(files);
   });
 
-  // ==================== COLAB DISK (DIRECT UPLOAD & DOWNLOAD) ====================
+  // ==================== COLAB DISK ====================
   async function loadDiskFiles() {
     const listEl = document.getElementById('diskList');
     listEl.innerHTML = '<div style="color:var(--text-muted)">Memuat daftar file di Colab Disk...</div>';
@@ -1270,7 +1794,6 @@
     }
   }
 
-  // Direct upload ANY file straight into active Colab Disk (using base64 chunked write via /api/term)
   document.getElementById('diskUploadInput').addEventListener('change', async (e) => {
     const files = Array.from(e.target.files || []);
     e.target.value = '';
@@ -1317,6 +1840,7 @@
   async function deleteSession(sid) {
     try {
       const r = await apiFetch('/api/sessions/delete', { method: 'POST', body: { session_id: sid } });
+      bgTasks = bgTasks.filter(t => t.sessionId !== sid);
       CFG.sessionId = r.active_session_id || '';
       await syncState(true);
     } catch (e) { showToast('⚠️ ' + e.message); }
