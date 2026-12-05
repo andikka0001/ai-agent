@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#121621" />
+  <meta name="theme-color" content="#0d0d0d" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>Antigravity — Gemini 4 Neon High</title>
@@ -11,138 +11,889 @@
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js" defer></script>
   <style>
     :root {
-      --bg: #090b10; --card: #121621; --card-2: #1a2030; --border: #283147;
-      --text: #f1f5f9; --muted: #8b96b0; --cyan: #38bdf8; --purple: #a855f7;
-      --green: #22c55e; --amber: #f59e0b; --red: #ef4444;
+      --bg: #0d0d0d;
+      --surface: #171717;
+      --surface-2: #212121;
+      --surface-3: #2a2a2a;
+      --border: #2f2f2f;
+      --text: #ececec;
+      --muted: #9b9b9b;
+      --accent: #38bdf8;
+      --purple: #a855f7;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --radius-lg: 20px;
+      --radius-md: 14px;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    html, body { height: 100%; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, sans-serif; overscroll-behavior: none; }
-    body { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
 
-    .header { padding: 10px 14px; background: var(--card); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-shrink: 0; }
-    .brand { font-weight: 800; font-size: 14.5px; background: linear-gradient(90deg, var(--cyan), var(--purple)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; white-space: nowrap; }
-    .header-actions { display: flex; gap: 6px; align-items: center; }
-    .pill-btn { padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--card-2); color: var(--text); font-size: 11.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; transition: border-color 0.15s, opacity 0.15s; }
-    .pill-btn:active { opacity: 0.75; }
-    .pill-btn.active { border-color: var(--green); color: var(--green); }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+      overscroll-behavior: none;
+    }
+    body {
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Header gaya ChatGPT Mobile */
+    .topbar {
+      height: 54px;
+      padding: 0 10px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .conn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      max-width: 112px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
     .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); flex-shrink: 0; }
-    .dot.online { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .dot.online { background: var(--green); box-shadow: 0 0 8px rgba(16, 185, 129, 0.7); }
     .dot.busy { background: var(--amber); animation: blink 1s infinite; }
 
-    .status-strip { padding: 6px 14px; background: rgba(26, 32, 48, 0.85); border-bottom: 1px solid var(--border); font-size: 11px; color: var(--muted); display: flex; gap: 12px; justify-content: space-between; overflow-x: auto; white-space: nowrap; flex-shrink: 0; scrollbar-width: none; }
-    .status-strip::-webkit-scrollbar, .tool-row::-webkit-scrollbar { display: none; }
-    .brain-badge { color: var(--cyan); font-weight: 700; }
+    .title-wrap {
+      flex: 1;
+      min-width: 0;
+      text-align: center;
+      cursor: pointer;
+    }
+    .title-main {
+      font-size: 14.5px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .title-sub {
+      font-size: 10.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .title-sub.ok { color: var(--accent); }
+    .title-sub.warn { color: var(--amber); }
 
-    .loop-tracker { display: none; margin: 10px 14px 0; padding: 10px 12px; background: rgba(168, 85, 247, 0.12); border: 1px solid rgba(168, 85, 247, 0.45); border-radius: 14px; max-height: 165px; overflow-y: auto; font-size: 12px; flex-shrink: 0; }
-    .loop-tracker.show { display: block; }
-    .step-row { margin-bottom: 6px; line-height: 1.4; }
-    .step-row b { color: var(--cyan); }
-    .step-detail { color: var(--muted); padding-left: 12px; white-space: pre-wrap; word-break: break-word; }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .icon-btn {
+      position: relative;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 15px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+    .icon-btn:active { transform: scale(0.92); }
+    .icon-btn.active {
+      border-color: var(--green);
+      background: rgba(16, 185, 129, 0.14);
+      color: #6ee7b7;
+    }
+    .icon-btn.wake-on {
+      border-color: var(--amber);
+      background: rgba(245, 158, 11, 0.16);
+      color: #fcd34d;
+    }
+    .badge-cnt {
+      position: absolute;
+      top: -3px;
+      right: -3px;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #031521;
+      font-size: 10px;
+      font-weight: 800;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .badge-cnt.show { display: inline-flex; }
 
-    .chat-area { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
-    .msg { max-width: 94%; padding: 12px 14px; border-radius: 18px; line-height: 1.6; font-size: 14.5px; word-break: break-word; content-visibility: auto; contain-intrinsic-size: 80px; }
-    .msg.user { align-self: flex-end; background: linear-gradient(135deg, #1e3a8a, #4c1d95); border: 1px solid rgba(56, 189, 248, 0.35); border-bottom-right-radius: 4px; }
-    .msg.user .msg-body { white-space: pre-wrap; }
-    .msg.assistant { align-self: flex-start; background: var(--card); border: 1px solid var(--border); border-bottom-left-radius: 4px; width: 100%; }
-    .msg-meta { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
-    .msg pre { background: #06080c; padding: 10px; border-radius: 10px; overflow-x: auto; margin: 8px 0; border: 1px solid var(--border); font-size: 12.5px; }
-    .msg code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
-    .msg ul, .msg ol { padding-left: 18px; margin: 6px 0; }
+    /* Sub-bar info ringkas */
+    .sub-strip {
+      padding: 6px 12px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 11px;
+      color: var(--muted);
+      overflow-x: auto;
+      white-space: nowrap;
+      scrollbar-width: none;
+      flex-shrink: 0;
+    }
+    .sub-strip::-webkit-scrollbar { display: none; }
+    .chip-mini {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+    .chip-mini b { color: var(--text); font-weight: 600; }
+    .chip-mini.active b { color: var(--green); }
 
-    .upload-bar-wrap { display: none; padding: 8px 14px; background: var(--card-2); border-top: 1px solid var(--border); font-size: 12px; flex-shrink: 0; }
+    /* Accordion Thinking / Live Tracker ala ChatGPT */
+    .tracker-wrap {
+      display: none;
+      margin: 10px 12px 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .tracker-wrap.show { display: block; }
+    .tracker-head {
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .tracker-head-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .spinner {
+      width: 14px; height: 14px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      flex-shrink: 0;
+    }
+    .tracker-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--accent); }
+    .tracker-body {
+      max-height: 165px;
+      overflow-y: auto;
+      border-top: 1px solid var(--border);
+      padding: 8px 12px;
+      font-size: 11.5px;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .tracker-wrap.collapsed .tracker-body { display: none; }
+    .step-row { margin-bottom: 7px; line-height: 1.45; }
+    .step-row:last-child { margin-bottom: 0; }
+    .step-row b { color: var(--text); }
+    .step-detail { color: var(--muted); padding-left: 10px; white-space: pre-wrap; word-break: break-word; }
+
+    /* Area Chat */
+    .chat-area {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 16px 14px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .welcome-card {
+      margin: auto 0;
+      padding: 20px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .welcome-logo {
+      width: 44px; height: 44px;
+      margin: 0 auto;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+    }
+    .welcome-steps {
+      text-align: left;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.6;
+      background: var(--bg);
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    .welcome-steps b { color: var(--text); }
+    .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .quick-btn {
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Gelembung Pesan gaya ChatGPT Mobile */
+    .msg-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      content-visibility: auto;
+      contain-intrinsic-size: 90px;
+    }
+    .msg-wrap.user { align-items: flex-end; }
+    .msg-wrap.assistant { align-items: flex-start; width: 100%; }
+
+    .msg-bubble {
+      font-size: 15px;
+      line-height: 1.62;
+      word-break: break-word;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .msg-wrap.user .msg-bubble {
+      max-width: 85%;
+      background: var(--surface-3);
+      color: var(--text);
+      padding: 11px 15px;
+      border-radius: 20px;
+      border-bottom-right-radius: 6px;
+      white-space: pre-wrap;
+    }
+    .msg-wrap.assistant .msg-bubble {
+      width: 100%;
+      background: transparent;
+      padding: 2px 2px;
+    }
+    .asst-head {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .asst-avatar {
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 11px; color: #fff; flex-shrink: 0;
+    }
+
+    /* Markdown di dalam balasan Assistant */
+    .msg-body p { margin-bottom: 10px; }
+    .msg-body p:last-child { margin-bottom: 0; }
+    .msg-body h1, .msg-body h2, .msg-body h3 { margin: 14px 0 6px; font-size: 15.5px; color: #fff; }
+    .msg-body ul, .msg-body ol { padding-left: 20px; margin: 8px 0; }
+    .msg-body li { margin-bottom: 4px; }
+    .msg-body code:not(pre code) {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 1px 5px;
+      border-radius: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      color: #7dd3fc;
+    }
+    .msg-body hr { border: none; border-top: 1px solid var(--border); margin: 12px 0; }
+
+    /* Blok Kode + Tombol Salin */
+    .code-box {
+      margin: 10px 0;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #08080a;
+    }
+    .code-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px;
+      background: #1a1a1e;
+      border-bottom: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .code-copy-btn {
+      background: transparent;
+      border: 1px solid #3a3a42;
+      color: var(--text);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .code-copy-btn:active { opacity: 0.7; }
+    .code-box pre {
+      margin: 0;
+      padding: 11px;
+      overflow-x: auto;
+      font-size: 12.5px;
+      line-height: 1.5;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    /* Bar Aksi Bawah Pesan (Salin Chat) */
+    .msg-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 2px;
+    }
+    .msg-act-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 7px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .msg-act-btn:active { background: var(--surface-2); color: var(--text); }
+    .msg-time { font-size: 10.5px; color: #666; }
+
+    /* Kartu Perubahan File di Dalam Chat */
+    .changes-card {
+      margin-top: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .changes-head {
+      padding: 9px 12px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .change-item {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .change-item:last-child { border-bottom: none; }
+    .change-meta { min-width: 0; flex: 1; }
+    .change-path {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .change-stats { display: flex; gap: 6px; margin-top: 3px; font-size: 11px; flex-wrap: wrap; }
+    .stat-add { color: #34d399; font-weight: 700; }
+    .stat-del { color: #f87171; font-weight: 700; }
+    .stat-tag { color: var(--muted); }
+    .stat-tag.written { color: #6ee7b7; }
+    .change-btns { display: flex; gap: 5px; flex-shrink: 0; }
+    .mini-btn {
+      padding: 5px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mini-btn.primary { border-color: var(--accent); color: var(--accent); }
+
+    /* Progress Upload */
+    .upload-bar-wrap {
+      display: none;
+      padding: 8px 14px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      flex-shrink: 0;
+    }
     .upload-bar-wrap.show { display: block; }
-    .progress-track { height: 6px; background: var(--bg); border-radius: 99px; overflow: hidden; margin-top: 5px; }
-    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--cyan), var(--green)); transition: width 0.15s linear; will-change: width; }
+    .progress-track { height: 5px; background: var(--surface-3); border-radius: 99px; overflow: hidden; margin-top: 6px; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--green)); transition: width 0.15s linear; }
 
-    .composer { padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
-    .input-row { display: flex; gap: 8px; align-items: flex-end; }
-    textarea { flex: 1; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 16px; padding: 10px 13px; font-size: 15px; line-height: 1.4; resize: none; max-height: 140px; outline: none; font-family: inherit; }
-    .send-btn { width: 44px; height: 44px; border-radius: 50%; border: none; background: linear-gradient(135deg, var(--cyan), var(--purple)); color: #fff; font-size: 18px; font-weight: 700; cursor: pointer; flex-shrink: 0; transition: opacity 0.15s, transform 0.1s; }
-    .send-btn:active { transform: scale(0.94); }
-    .send-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .tool-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+    /* Alert Cepat jika gemini_session belum ada */
+    .alert-strip {
+      display: none;
+      margin: 0 12px 6px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: rgba(245, 158, 11, 0.13);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      font-size: 12px;
+      color: #fde68a;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .alert-strip.show { display: flex; }
 
-    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78); z-index: 50; align-items: center; justify-content: center; padding: 16px; }
+    /* Composer Mengambang gaya ChatGPT Mobile */
+    .composer-wrap {
+      padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
+      background: var(--bg);
+      flex-shrink: 0;
+    }
+    .composer-pill {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 6px 7px;
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+    }
+    .plus-btn {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: var(--surface-3);
+      color: var(--text);
+      font-size: 20px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .plus-btn:active { transform: scale(0.92); }
+    textarea {
+      flex: 1;
+      background: transparent;
+      color: var(--text);
+      border: none;
+      padding: 8px 4px;
+      font-size: 15px;
+      line-height: 1.4;
+      resize: none;
+      max-height: 135px;
+      outline: none;
+      font-family: inherit;
+    }
+    textarea::placeholder { color: var(--muted); }
+    .send-btn {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: #ffffff;
+      color: #0d0d0d;
+      font-size: 18px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .send-btn:active { transform: scale(0.92); }
+    .send-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    /* Bottom Sheet & Modal */
+    .modal-bg {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      z-index: 60;
+      align-items: flex-end;
+      justify-content: center;
+      backdrop-filter: blur(2px);
+    }
+    .modal-bg.center { align-items: center; padding: 14px; }
     .modal-bg.open { display: flex; }
-    .modal { background: var(--card); border: 1px solid var(--border); border-radius: 18px; width: 100%; max-width: 540px; padding: 16px; max-height: 88dvh; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
-    .modal input, .modal textarea { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 14px; }
+
+    .sheet {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-radius: 22px 22px 0 0;
+      width: 100%;
+      max-width: 560px;
+      padding: 12px 16px calc(18px + env(safe-area-inset-bottom));
+      max-height: 85dvh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .modal-bg.center .sheet {
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
+    }
+    .sheet-handle {
+      width: 38px; height: 4px;
+      border-radius: 99px;
+      background: #404040;
+      margin: 0 auto 6px;
+    }
+    .sheet h3 { font-size: 15.5px; font-weight: 700; }
+
+    .menu-item {
+      width: 100%;
+      padding: 12px 13px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .menu-item:active { background: var(--surface-3); }
+    .menu-item.active { border-color: var(--green); }
+    .menu-ico { font-size: 19px; width: 26px; text-align: center; flex-shrink: 0; }
+    .menu-txt { flex: 1; min-width: 0; }
+    .menu-title { font-size: 13.5px; font-weight: 600; }
+    .menu-desc { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+    .field-lbl { font-size: 12px; color: var(--muted); margin-bottom: -4px; }
+    .field-inp {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+    .btn {
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      flex: 1;
+      text-align: center;
+    }
+    .btn.primary { background: #ffffff; color: #0d0d0d; border-color: #ffffff; }
+    .btn.danger { border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
+
+    /* Diff Viewer */
+    .diff-box {
+      background: #070709;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      max-height: 55dvh;
+      overflow: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .diff-line {
+      padding: 1px 10px;
+      white-space: pre;
+      min-width: max-content;
+    }
+    .diff-line.add { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; }
+    .diff-line.del { background: rgba(239, 68, 68, 0.16); color: #fca5a5; }
+    .diff-line.ctx { color: #8c8c96; }
+    .diff-line.sep { background: #141418; color: var(--accent); padding: 3px 10px; font-weight: 700; }
+
+    /* Toast Notifikasi */
+    .toast {
+      position: fixed;
+      top: 62px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-14px);
+      background: #262626;
+      color: #fff;
+      border: 1px solid #3f3f46;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 90;
+      max-width: 90vw;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
     @keyframes blink { 50% { opacity: 0.35; } }
+    @keyframes spin { to { transform: rotate(360deg); } }
   </style>
 </head>
 <body>
 
-  <header class="header">
-    <div class="brand">⚡ NEON 4 HIGH ENGINE</div>
-    <div class="header-actions">
-      <button class="pill-btn" onclick="viewGeminiScreen()">📸 Intip Layar Gemini</button>
-      <button id="dirBtn" class="pill-btn" onclick="bindPhoneFolder()">📱 Folder HP</button>
-      <button class="pill-btn" onclick="openModal('cfgModal')">
-        <span id="connDot" class="dot"></span>
-        <span id="connTxt">Server</span>
+  <!-- Header Minimalis gaya ChatGPT Mobile -->
+  <header class="topbar">
+    <button class="conn-pill" onclick="openModal('cfgModal')" title="Pengaturan Server">
+      <span id="connDot" class="dot"></span>
+      <span id="connTxt">Server</span>
+    </button>
+
+    <div class="title-wrap" onclick="openModal('cfgModal')">
+      <div class="title-main">Antigravity 4</div>
+      <div id="brainStatus" class="title-sub">Menunggu Server...</div>
+    </div>
+
+    <div class="top-actions">
+      <button id="wakeBtn" class="icon-btn" onclick="toggleWakeLock()" title="Layar Tetap Nyala">☀️</button>
+      <button class="icon-btn" onclick="viewGeminiScreen()" title="Intip Layar Gemini">📸</button>
+      <button id="changesBtn" class="icon-btn" onclick="openChangesDrawer()" title="Riwayat Perubahan File">
+        📁
+        <span id="changesBadge" class="badge-cnt">0</span>
       </button>
     </div>
   </header>
 
-  <div class="status-strip">
-    <span>🧠 Otak: <b id="brainStatus" class="brain-badge">Menunggu Server...</b></span>
-    <span id="pinSessionInfo">🔒 Sesi: <b>-</b></span>
+  <!-- Strip Info Cepat -->
+  <div class="sub-strip">
+    <span id="folderChip" class="chip-mini" onclick="bindAndSyncPhoneFolder()">📂 Folder: <b>Belum dipilih</b></span>
+    <span id="wakeChip" class="chip-mini" onclick="toggleWakeLock()">💡 Layar: <b>Normal</b></span>
+    <span id="pinSessionInfo" class="chip-mini" onclick="openModal('cfgModal')">🔒 <b>-</b></span>
   </div>
 
-  <div id="loopTracker" class="loop-tracker"></div>
+  <!-- Live Thinking / Execution Accordion -->
+  <div id="loopTracker" class="tracker-wrap">
+    <div class="tracker-head" onclick="toggleTrackerBody()">
+      <div class="tracker-head-left">
+        <span class="spinner"></span>
+        <span id="trackerSummary" class="tracker-title">Otak Gemini 4 Neon High sedang bekerja...</span>
+      </div>
+      <span id="trackerChevron" style="font-size:11px;color:var(--muted);">▼</span>
+    </div>
+    <div id="trackerBody" class="tracker-body"></div>
+  </div>
+
+  <!-- Area Chat Utama -->
   <main id="chatArea" class="chat-area"></main>
 
+  <!-- Progress Bar Upload -->
   <div id="uploadWrap" class="upload-bar-wrap">
-    <div id="uploadLabel">Mengunggah biner...</div>
+    <div id="uploadLabel">Mengunggah...</div>
     <div class="progress-track"><div id="uploadFill" class="progress-fill"></div></div>
   </div>
 
-  <footer class="composer">
-    <div class="tool-row">
-      <label class="pill-btn" style="cursor:pointer;">
-        ⬆️ Upload File (&gt;1MB–500MB)
-        <input id="bigFileInput" type="file" multiple style="display:none" />
-      </label>
-      <label class="pill-btn" style="cursor:pointer;">
-        📂 Upload 1 Folder Proyek
-        <input id="folderInput" type="file" webkitdirectory directory multiple style="display:none" />
-      </label>
-      <label id="sessBtnLbl" class="pill-btn" style="cursor:pointer;">
-        🔑 Upload gemini_session.json
-        <input id="sessionFileInput" type="file" accept=".json" style="display:none" />
-      </label>
-      <button class="pill-btn" onclick="triggerManualCompact()">🗜️ Memori</button>
-    </div>
-    <div class="input-row">
-      <textarea id="promptBox" rows="1" placeholder="Perintahkan Otak Gemini 4 Neon High..."></textarea>
-      <button id="sendBtn" class="send-btn" onclick="dispatchAutonomousGoal()">➤</button>
+  <!-- Banner Cepat jika gemini_session.json belum terpasang -->
+  <div id="sessionAlert" class="alert-strip">
+    <span>🔑 <b>gemini_session.json</b> belum terpasang di Colab</span>
+    <label class="mini-btn primary" style="cursor:pointer;">
+      Upload Sekarang
+      <input id="quickSessionInput" type="file" accept=".json" style="display:none" />
+    </label>
+  </div>
+
+  <!-- Input File Tersembunyi -->
+  <input id="bigFileInput" type="file" multiple style="display:none" />
+  <input id="folderInput" type="file" webkitdirectory directory multiple style="display:none" />
+  <input id="sessionFileInput" type="file" accept=".json" style="display:none" />
+
+  <!-- Composer Mengambang gaya ChatGPT Mobile -->
+  <footer class="composer-wrap">
+    <div class="composer-pill">
+      <button class="plus-btn" onclick="openModal('toolsSheet')" title="Menu File & Alat">+</button>
+      <textarea id="promptBox" rows="1" placeholder="Tanyakan atau perintahkan Neon 4 High..."></textarea>
+      <button id="sendBtn" class="send-btn" onclick="dispatchAutonomousGoal()" title="Kirim">↑</button>
     </div>
   </footer>
 
+  <!-- Toast -->
+  <div id="toast" class="toast"></div>
+
+  <!-- Bottom Sheet Menu (+) -->
+  <div id="toolsSheet" class="modal-bg" onclick="if(event.target===this) closeModal('toolsSheet')">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <h3>Alat &amp; Workspace</h3>
+
+      <button id="menuFolderBtn" class="menu-item" onclick="closeModal('toolsSheet'); bindAndSyncPhoneFolder();">
+        <span class="menu-ico">📱</span>
+        <div class="menu-txt">
+          <div class="menu-title">Pilih &amp; Sinkron Folder HP (Edit Langsung)</div>
+          <div id="menuFolderDesc" class="menu-desc">Pilih folder proyek di HP agar file bisa dibaca &amp; langsung diubah otomatis.</div>
+        </div>
+      </button>
+
+      <button class="menu-item" onclick="closeModal('toolsSheet'); $('folderInput').click();">
+        <span class="menu-ico">📂</span>
+        <div class="menu-txt">
+          <div class="menu-title">Upload 1 Folder Proyek (Mode Kompatibel)</div>
+          <div class="menu-desc">Unggah folder ke Colab + simpan snapshot agar perubahan (diff) tetap terlihat.</div>
+        </div>
+      </button>
+
+      <button class="menu-item" onclick="closeModal('toolsSheet'); $('bigFileInput').click();">
+        <span class="menu-ico">⬆️</span>
+        <div class="menu-txt">
+          <div class="menu-title">Upload File (&gt;1MB – 500MB)</div>
+          <div class="menu-desc">Kirim file satuan atau biner besar via chunk stream otomatis.</div>
+        </div>
+      </button>
+
+      <button id="menuSessBtn" class="menu-item" onclick="closeModal('toolsSheet'); $('sessionFileInput').click();">
+        <span class="menu-ico">🔑</span>
+        <div class="menu-txt">
+          <div class="menu-title">Upload gemini_session.json</div>
+          <div id="menuSessDesc" class="menu-desc">Pasang cookie sesi Gemini Web ke server Colab.</div>
+        </div>
+      </button>
+
+      <button class="menu-item" onclick="closeModal('toolsSheet'); triggerManualCompact();">
+        <span class="menu-ico">🗜️</span>
+        <div class="menu-txt">
+          <div class="menu-title">Lihat &amp; Padatkan Memori Proyek</div>
+          <div class="menu-desc">Ringkas konteks proyek agar tetap hemat memori &amp; akurat.</div>
+        </div>
+      </button>
+
+      <button class="menu-item" onclick="closeModal('toolsSheet'); openModal('cfgModal');">
+        <span class="menu-ico">⚙️</span>
+        <div class="menu-txt">
+          <div class="menu-title">Pengaturan Server Colab &amp; Sesi</div>
+          <div class="menu-desc">Ganti URL Cloudflare atau mulai sesi proyek baru.</div>
+        </div>
+      </button>
+    </div>
+  </div>
+
   <!-- Modal Pengaturan Server -->
-  <div id="cfgModal" class="modal-bg" onclick="if(event.target===this) closeModal('cfgModal')">
-    <div class="modal">
-      <h3>⚙️ Koneksi Server Colab &amp; Sesi Terkunci</h3>
-      <label style="font-size:12px;color:var(--muted);">URL Cloudflare Colab:</label>
-      <input id="serverUrlInp" type="url" inputmode="url" placeholder="https://xxxx.trycloudflare.com" />
-      <label style="font-size:12px;color:var(--muted);">ID Sesi Proyek (Anti-Reset):</label>
-      <input id="sessionIdInp" />
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="pill-btn active" onclick="saveServerConfig()">💾 Simpan</button>
-        <button class="pill-btn" onclick="createNewPinnedProject()">🆕 Proyek Baru</button>
-        <button class="pill-btn" onclick="closeModal('cfgModal')">Tutup</button>
+  <div id="cfgModal" class="modal-bg center" onclick="if(event.target===this) closeModal('cfgModal')">
+    <div class="sheet">
+      <h3>⚙️ Koneksi Server Colab</h3>
+      <label class="field-lbl">URL Cloudflare Colab:</label>
+      <input id="serverUrlInp" class="field-inp" type="url" inputmode="url" placeholder="https://xxxx.trycloudflare.com" />
+      <label class="field-lbl">ID Sesi Proyek (Anti-Reset):</label>
+      <input id="sessionIdInp" class="field-inp" />
+      <div class="btn-row">
+        <button class="btn primary" onclick="saveServerConfig()">💾 Simpan</button>
+        <button class="btn danger" onclick="createNewPinnedProject()">🆕 Proyek Baru</button>
       </div>
+      <button class="btn" onclick="closeModal('cfgModal')">Tutup</button>
     </div>
   </div>
 
   <!-- Modal Intip Layar Gemini Web -->
-  <div id="screenModal" class="modal-bg" onclick="if(event.target===this) closeModal('screenModal')">
-    <div class="modal">
-      <h3>📸 Bukti Live Browser Gemini Web di Colab</h3>
-      <p style="font-size:12px;color:var(--muted);">Tangkapan layar langsung dari Chromium headless di Colab saat memilih model Neon High &amp; menjawab prompt kamu:</p>
-      <img id="screenImg" style="width:100%;border-radius:10px;border:1px solid var(--border);min-height:120px;background:#06080c;" alt="Belum ada tangkapan layar" />
-      <div style="display:flex;gap:8px;">
-        <button class="pill-btn active" onclick="refreshGeminiScreen()">🔄 Segarkan</button>
-        <button class="pill-btn" onclick="closeModal('screenModal')">Tutup</button>
+  <div id="screenModal" class="modal-bg center" onclick="if(event.target===this) closeModal('screenModal')">
+    <div class="sheet">
+      <h3>📸 Live Layar Gemini Web di Colab</h3>
+      <p style="font-size:12px;color:var(--muted);">Tangkapan layar langsung dari Chromium headless di Colab:</p>
+      <img id="screenImg" style="width:100%;border-radius:12px;border:1px solid var(--border);min-height:130px;background:#070709;" alt="Belum ada tangkapan layar" />
+      <div class="btn-row">
+        <button class="btn primary" onclick="refreshGeminiScreen()">🔄 Segarkan</button>
+        <button class="btn" onclick="closeModal('screenModal')">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Daftar Perubahan File -->
+  <div id="changesModal" class="modal-bg" onclick="if(event.target===this) closeModal('changesModal')">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <h3>📁 Perubahan File Proyek</h3>
+        <button class="mini-btn" onclick="resyncLastModified()">🔄 Sinkron Ulang</button>
+      </div>
+      <div id="changesDrawerList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      <button class="btn" onclick="closeModal('changesModal')">Tutup</button>
+    </div>
+  </div>
+
+  <!-- Modal Diff Viewer Detail -->
+  <div id="diffModal" class="modal-bg center" onclick="if(event.target===this) closeModal('diffModal')">
+    <div class="sheet" style="max-width:680px;">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+        <div style="min-width:0;">
+          <h3 id="diffFileTitle" style="font-family:ui-monospace,monospace;font-size:13.5px;word-break:break-all;">-</h3>
+          <div id="diffFileMeta" style="font-size:11.5px;color:var(--muted);margin-top:3px;">-</div>
+        </div>
+        <button class="mini-btn" onclick="closeModal('diffModal')">✕</button>
+      </div>
+      <div id="diffContent" class="diff-box"></div>
+      <div class="btn-row">
+        <button class="btn primary" onclick="copyCurrentDiffNewCode()">📋 Salin Isi File Baru</button>
+        <button class="btn" onclick="copyCurrentDiffPatch()">📋 Salin Diff</button>
+        <button class="btn" onclick="downloadCurrentDiffFile()">⬇️ Unduh</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Memori Kompak (Bisa Disalin) -->
+  <div id="memModal" class="modal-bg center" onclick="if(event.target===this) closeModal('memModal')">
+    <div class="sheet">
+      <h3>🗜️ Memori Proyek Kompak</h3>
+      <div id="memBody" style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px;font-size:13px;line-height:1.55;max-height:50dvh;overflow-y:auto;white-space:pre-wrap;user-select:text;-webkit-user-select:text;"></div>
+      <div class="btn-row">
+        <button class="btn primary" onclick="copyText($('memBody').textContent, 'Memori disalin!')">📋 Salin Memori</button>
+        <button class="btn" onclick="closeModal('memModal')">Tutup</button>
       </div>
     </div>
   </div>
@@ -156,20 +907,33 @@
     connDot: $('connDot'),
     connTxt: $('connTxt'),
     brainStatus: $('brainStatus'),
-    sessBtnLbl: $('sessBtnLbl'),
+    folderChip: $('folderChip'),
+    wakeBtn: $('wakeBtn'),
+    wakeChip: $('wakeChip'),
+    changesBadge: $('changesBadge'),
     loopTracker: $('loopTracker'),
+    trackerSummary: $('trackerSummary'),
+    trackerBody: $('trackerBody'),
+    trackerChevron: $('trackerChevron'),
     chatArea: $('chatArea'),
     uploadWrap: $('uploadWrap'),
     uploadLabel: $('uploadLabel'),
     uploadFill: $('uploadFill'),
+    sessionAlert: $('sessionAlert'),
     promptBox: $('promptBox'),
     sendBtn: $('sendBtn'),
-    dirBtn: $('dirBtn'),
-    screenImg: $('screenImg')
+    screenImg: $('screenImg'),
+    menuFolderBtn: $('menuFolderBtn'),
+    menuFolderDesc: $('menuFolderDesc'),
+    menuSessBtn: $('menuSessBtn'),
+    menuSessDesc: $('menuSessDesc'),
+    toast: $('toast')
   };
 
-  const IGNORED_DIRS = /\/(\.git|node_modules|__pycache__|\.venv|dist|build)\//;
+  const IGNORED_DIRS = /(^|\/)(\.git|node_modules|__pycache__|\.venv|dist|build|\.next|\.cache)(\/|$)/;
+  const TEXT_EXT_RE = /\.(txt|md|json|js|jsx|ts|tsx|py|html|htm|css|scss|xml|yaml|yml|toml|ini|cfg|conf|sh|bash|bat|ps1|sql|php|java|kt|c|cpp|h|hpp|cs|go|rs|rb|lua|vue|svelte|env|gitignore|dockerfile|gradle|properties)$/i;
   const CHUNK_SIZE = 2 * 1024 * 1024;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   function escHtml(str) {
     return String(str ?? '').replace(/[&<>"']/g, (c) => ({
@@ -177,12 +941,47 @@
     }[c]));
   }
 
+  let toastTimer = null;
+  function showToast(msg, ms = 2400) {
+    DOM.toast.textContent = msg;
+    DOM.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => DOM.toast.classList.remove('show'), ms);
+  }
+
+  // Salin universal (bekerja di Chrome HP, Safari, dan Android WebView APK)
+  async function copyText(text, successMsg = 'Teks disalin!') {
+    const val = String(text ?? '');
+    let ok = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(val);
+        ok = true;
+      }
+    } catch (_) {}
+    if (!ok) {
+      const ta = document.createElement('textarea');
+      ta.value = val;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-9999px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try { ok = document.execCommand('copy'); } catch (_) {}
+      ta.remove();
+    }
+    showToast(ok ? ('✅ ' + successMsg) : '⚠️ Gagal menyalin otomatis, blok manual teksnya.');
+    return ok;
+  }
+
   function safeStorageSet(key, val) {
     try {
       localStorage.setItem(key, val);
-    } catch (e) {
+    } catch (_) {
       if (key === 'ag_history_cache' && Array.isArray(STATE.historyCache) && STATE.historyCache.length > 6) {
-        try { localStorage.setItem(key, JSON.stringify(STATE.historyCache.slice(-6))); } catch (_) {}
+        try { localStorage.setItem(key, JSON.stringify(STATE.historyCache.slice(-6))); } catch (__) {}
       }
     }
   }
@@ -201,7 +1000,10 @@
     }
   }
 
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  // Snapshot konten asli file (untuk menghitung Diff perubahan)
+  const FILE_SNAPSHOTS = new Map();
+  // Riwayat perubahan file (path -> detail diff & status tulis)
+  const FILE_CHANGES = new Map();
 
   const STATE = {
     serverUrl: (localStorage.getItem('ag_server_url') || '').replace(/\/+$/, ''),
@@ -209,7 +1011,12 @@
     memoryBackup: localStorage.getItem('ag_memory_backup') || '',
     historyCache: safeJsonParse(localStorage.getItem('ag_history_cache') || '[]', []),
     lastSyncedFilesSig: localStorage.getItem('ag_last_sync_sig') || '',
+    lastModifiedList: [],
     phoneDirHandle: null,
+    phoneDirName: '',
+    uploadedRootPrefix: '',
+    wakeWanted: localStorage.getItem('ag_wake_lock') === '1',
+    wakeSentinel: null,
     serverStatus: 'IDLE',
     isPolling: false,
     isDispatching: false,
@@ -219,14 +1026,80 @@
   safeStorageSet('ag_pinned_sid', STATE.sessionId);
   DOM.serverUrlInp.value = STATE.serverUrl;
   DOM.sessionIdInp.value = STATE.sessionId;
+
   function updateSessionBadge() {
-    DOM.pinSessionInfo.innerHTML = `🔒 Sesi: <b>${escHtml(STATE.sessionId)}</b>`;
+    DOM.pinSessionInfo.innerHTML = `🔒 <b>${escHtml(STATE.sessionId)}</b>`;
   }
   updateSessionBadge();
 
   function openModal(id) { $(id).classList.add('open'); }
   function closeModal(id) { $(id).classList.remove('open'); }
 
+  function toggleTrackerBody() {
+    DOM.loopTracker.classList.toggle('collapsed');
+    DOM.trackerChevron.textContent = DOM.loopTracker.classList.contains('collapsed') ? '▶' : '▼';
+  }
+
+  // ========================
+  // WAKE LOCK (Layar Tetap Nyala)
+  // ========================
+  function updateWakeUI(active) {
+    DOM.wakeBtn.classList.toggle('wake-on', active);
+    DOM.wakeBtn.textContent = active ? '🔆' : '☀️';
+    DOM.wakeChip.classList.toggle('active', active);
+    DOM.wakeChip.innerHTML = `💡 Layar: <b>${active ? 'Tetap Nyala' : 'Normal'}</b>`;
+  }
+
+  async function acquireWakeLock(silent = false) {
+    if (!('wakeLock' in navigator)) {
+      STATE.wakeWanted = false;
+      safeStorageSet('ag_wake_lock', '0');
+      updateWakeUI(false);
+      if (!silent) showToast('⚠️ WebView/Browser ini tidak mendukung Wake Lock API.', 3200);
+      return false;
+    }
+    try {
+      if (STATE.wakeSentinel) {
+        try { await STATE.wakeSentinel.release(); } catch (_) {}
+      }
+      STATE.wakeSentinel = await navigator.wakeLock.request('screen');
+      STATE.wakeSentinel.addEventListener('release', () => {
+        if (!STATE.wakeWanted) updateWakeUI(false);
+      });
+      updateWakeUI(true);
+      if (!silent) showToast('🔆 Layar tetap nyala AKTIF');
+      return true;
+    } catch (e) {
+      updateWakeUI(false);
+      if (!silent) showToast('⚠️ Gagal mengaktifkan Wake Lock: ' + (e.message || 'izin ditolak'));
+      return false;
+    }
+  }
+
+  async function releaseWakeLock(silent = false) {
+    STATE.wakeWanted = false;
+    safeStorageSet('ag_wake_lock', '0');
+    if (STATE.wakeSentinel) {
+      try { await STATE.wakeSentinel.release(); } catch (_) {}
+      STATE.wakeSentinel = null;
+    }
+    updateWakeUI(false);
+    if (!silent) showToast('🌙 Layar kembali ke mode normal');
+  }
+
+  async function toggleWakeLock() {
+    if (STATE.wakeWanted && STATE.wakeSentinel) {
+      await releaseWakeLock(false);
+    } else {
+      STATE.wakeWanted = true;
+      safeStorageSet('ag_wake_lock', '1');
+      await acquireWakeLock(false);
+    }
+  }
+
+  // ========================
+  // PENGATURAN SERVER & SESI
+  // ========================
   function saveServerConfig() {
     STATE.serverUrl = DOM.serverUrlInp.value.trim().replace(/\/+$/, '');
     STATE.sessionId = DOM.sessionIdInp.value.trim() || STATE.sessionId;
@@ -234,15 +1107,18 @@
     safeStorageSet('ag_pinned_sid', STATE.sessionId);
     updateSessionBadge();
     closeModal('cfgModal');
+    showToast('💾 Pengaturan server disimpan');
     pollServer(true);
   }
 
   function createNewPinnedProject() {
-    if (!confirm('Mulai proyek baru?')) return;
+    if (!confirm('Mulai sesi proyek baru?')) return;
     STATE.sessionId = 'proj-' + Math.random().toString(36).slice(2, 9);
     STATE.memoryBackup = '';
     STATE.historyCache = [];
     STATE.lastSyncedFilesSig = '';
+    FILE_CHANGES.clear();
+    updateChangesBadge();
     safeStorageSet('ag_pinned_sid', STATE.sessionId);
     safeStorageSet('ag_memory_backup', '');
     safeStorageSet('ag_history_cache', '[]');
@@ -251,16 +1127,17 @@
     updateSessionBadge();
     resetAndRenderChat(STATE.historyCache);
     closeModal('cfgModal');
+    showToast('🆕 Sesi proyek baru dibuat');
   }
 
-  // Auto-grow textarea saat mengetik prompt panjang di HP
+  // Auto-grow textarea
   DOM.promptBox.addEventListener('input', () => {
     DOM.promptBox.style.height = 'auto';
-    DOM.promptBox.style.height = Math.min(DOM.promptBox.scrollHeight, 140) + 'px';
+    DOM.promptBox.style.height = Math.min(DOM.promptBox.scrollHeight, 135) + 'px';
   });
 
-  // Upload gemini_session.json langsung dari HP ke Colab
-  $('sessionFileInput').addEventListener('change', async (e) => {
+  // Upload gemini_session.json (dari menu maupun banner cepat)
+  async function handleSessionUpload(e) {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
@@ -269,30 +1146,48 @@
       const form = new FormData();
       form.append('file', file, 'gemini_session.json');
       const res = await fetchWithTimeout(`${STATE.serverUrl}/api/upload_session`, { method: 'POST', body: form }, 25000);
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      alert('✅ gemini_session.json berhasil dipasang di Colab! Otak Gemini 4 Neon High siap digunakan.');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.ok === false) throw new Error(data.error || ('HTTP ' + res.status));
+      showToast(`✅ Sesi terpasang (${data.cookies || 'OK'} cookie)`);
       pollServer(true);
     } catch (err) {
-      alert('❌ Gagal unggah sesi: ' + (err.message || 'Cek koneksi server Colab'));
+      showToast('❌ Gagal upload sesi: ' + (err.message || 'cek server'), 3500);
     }
-  });
+  }
+  $('sessionFileInput').addEventListener('change', handleSessionUpload);
+  $('quickSessionInput').addEventListener('change', handleSessionUpload);
 
   function refreshGeminiScreen() {
     if (!STATE.serverUrl) { openModal('cfgModal'); return; }
     DOM.screenImg.src = `${STATE.serverUrl}/api/gemini_screenshot?t=${Date.now()}`;
   }
-
   function viewGeminiScreen() {
     if (!STATE.serverUrl) { openModal('cfgModal'); return; }
     refreshGeminiScreen();
     openModal('screenModal');
   }
 
-  // Chunked Binary Stream Uploader (>1MB s/d 500MB+) dengan Retry Otomatis 3x
+  // ========================
+  // UPLOAD FILE & FOLDER + SNAPSHOT ASLI
+  // ========================
+  async function captureSnapshotIfText(relPath, fileObj) {
+    if (!fileObj || fileObj.size > 400 * 1024) return;
+    const isLikelyText = TEXT_EXT_RE.test(relPath) || (fileObj.type && fileObj.type.startsWith('text/'));
+    if (!isLikelyText) return;
+    try {
+      const text = await fileObj.text();
+      if (!text.includes('\u0000')) {
+        FILE_SNAPSHOTS.set(relPath, text);
+      }
+    } catch (_) {}
+  }
+
   async function uploadFileInBinaryChunks(file, customRelPath, onProgress) {
     if (!STATE.serverUrl) { openModal('cfgModal'); return false; }
     const totalChunks = Math.max(1, Math.ceil(file.size / CHUNK_SIZE));
-    const relPath = customRelPath || file.webkitRelativePath || file.name;
+    const relPath = (customRelPath || file.webkitRelativePath || file.name).replace(/^\/+/, '');
+
+    await captureSnapshotIfText(relPath, file);
 
     for (let idx = 0; idx < totalChunks; idx++) {
       const blobSlice = file.slice(idx * CHUNK_SIZE, Math.min(file.size, (idx + 1) * CHUNK_SIZE));
@@ -311,7 +1206,7 @@
           uploaded = true;
           break;
         } catch (err) {
-          if (attempt === 3) throw new Error(`Gagal unggah ${relPath} (bagian ${idx + 1}/${totalChunks})`);
+          if (attempt === 3) throw new Error(`Gagal unggah ${relPath} (${idx + 1}/${totalChunks})`);
           await sleep(600 * attempt);
         }
       }
@@ -323,127 +1218,546 @@
     return true;
   }
 
-  async function uploadFileBatch(files, isFolder = false) {
-    if (!files.length) return;
+  async function uploadEntriesBatch(entries) {
+    // entries: Array<{ file: File, relPath: string }>
+    if (!entries.length) {
+      showToast('⚠️ Folder kosong atau semua file diabaikan.');
+      return;
+    }
     if (!STATE.serverUrl) { openModal('cfgModal'); return; }
 
     DOM.uploadWrap.classList.add('show');
     let doneCount = 0;
-    const totalFiles = files.length;
-
-    // File kecil (<2MB) bisa jalan paralel 3 worker; file besar jalan sekuensial agar hemat RAM HP
-    const smallFiles = files.filter((f) => f.size <= CHUNK_SIZE);
-    const bigFiles = files.filter((f) => f.size > CHUNK_SIZE);
+    const totalFiles = entries.length;
+    const smallItems = entries.filter((x) => x.file.size <= CHUNK_SIZE);
+    const bigItems = entries.filter((x) => x.file.size > CHUNK_SIZE);
 
     try {
       let cursor = 0;
-      const runSmallWorker = async () => {
-        while (cursor < smallFiles.length) {
-          const f = smallFiles[cursor++];
-          const rel = isFolder ? f.webkitRelativePath : f.name;
-          await uploadFileInBinaryChunks(f, rel);
+      const runWorker = async () => {
+        while (cursor < smallItems.length) {
+          const item = smallItems[cursor++];
+          await uploadFileInBinaryChunks(item.file, item.relPath);
           doneCount++;
           const pct = Math.round((doneCount / totalFiles) * 100);
-          DOM.uploadLabel.textContent = `⬆️ Mengunggah (${doneCount}/${totalFiles}): ${rel}`;
+          DOM.uploadLabel.textContent = `⬆️ Sinkron (${doneCount}/${totalFiles}): ${item.relPath}`;
           DOM.uploadFill.style.width = pct + '%';
         }
       };
 
-      if (smallFiles.length) {
-        const workers = Array.from({ length: Math.min(3, smallFiles.length) }, runSmallWorker);
-        await Promise.all(workers);
+      if (smallItems.length) {
+        await Promise.all(Array.from({ length: Math.min(3, smallItems.length) }, runWorker));
       }
 
-      for (const f of bigFiles) {
-        const rel = isFolder ? f.webkitRelativePath : f.name;
-        await uploadFileInBinaryChunks(f, rel, (chunkPct, name, size) => {
+      for (const item of bigItems) {
+        await uploadFileInBinaryChunks(item.file, item.relPath, (chunkPct, name, size) => {
           DOM.uploadLabel.textContent = `⬆️ ${name} (${(size / 1048576).toFixed(1)}MB) — ${chunkPct}%`;
           DOM.uploadFill.style.width = chunkPct + '%';
         });
         doneCount++;
       }
 
-      DOM.uploadLabel.textContent = `✅ Selesai mengunggah ${doneCount} file!`;
+      DOM.uploadLabel.textContent = `✅ ${doneCount} file tersinkron ke Colab!`;
       DOM.uploadFill.style.width = '100%';
+      showToast(`✅ ${doneCount} file siap dibaca & diubah Gemini`);
     } catch (err) {
-      alert('⚠️ ' + (err.message || 'Upload terhenti karena koneksi.'));
+      showToast('⚠️ ' + (err.message || 'Upload terhenti'), 3600);
     } finally {
       setTimeout(() => {
         DOM.uploadWrap.classList.remove('show');
         DOM.uploadFill.style.width = '0%';
-      }, 1200);
+      }, 1300);
     }
   }
 
   $('bigFileInput').addEventListener('change', async (e) => {
-    const files = Array.from(e.target.files || []);
+    const list = Array.from(e.target.files || []).map((f) => ({ file: f, relPath: f.name }));
     e.target.value = '';
-    await uploadFileBatch(files, false);
+    await uploadEntriesBatch(list);
   });
 
   $('folderInput').addEventListener('change', async (e) => {
-    const files = Array.from(e.target.files || []).filter((x) => !IGNORED_DIRS.test('/' + x.webkitRelativePath));
+    const rawFiles = Array.from(e.target.files || []).filter((f) => !IGNORED_DIRS.test(f.webkitRelativePath || f.name));
     e.target.value = '';
-    await uploadFileBatch(files, true);
+    if (!rawFiles.length) return;
+    const firstParts = (rawFiles[0].webkitRelativePath || '').split('/');
+    STATE.uploadedRootPrefix = firstParts.length > 1 ? firstParts[0] : '';
+    const entries = rawFiles.map((f) => ({ file: f, relPath: f.webkitRelativePath || f.name }));
+    if (!STATE.phoneDirHandle && STATE.uploadedRootPrefix) {
+      DOM.folderChip.innerHTML = `📂 Folder: <b>${escHtml(STATE.uploadedRootPrefix)} (Upload)</b>`;
+    }
+    await uploadEntriesBatch(entries);
   });
 
-  async function bindPhoneFolder() {
-    if ('showDirectoryPicker' in window) {
-      try {
-        STATE.phoneDirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
-        DOM.dirBtn.classList.add('active');
-        DOM.dirBtn.textContent = '📱 Folder HP Aktif ✓';
-      } catch (e) {}
-    } else {
-      alert('Mode Auto-Download aktif: setiap file yang selesai dikerjakan akan otomatis diunduh ke penyimpanan internal HP.');
+  // ========================
+  // FOLDER HP (BACA + UPLOAD + EDIT LANGSUNG)
+  // ========================
+  async function scanDirectoryHandle(dirHandle, prefix = '', out = []) {
+    for await (const [name, handle] of dirHandle.entries()) {
+      const rel = prefix ? `${prefix}/${name}` : name;
+      if (IGNORED_DIRS.test(rel)) continue;
+      if (handle.kind === 'directory') {
+        await scanDirectoryHandle(handle, rel, out);
+      } else if (handle.kind === 'file') {
+        try {
+          const file = await handle.getFile();
+          out.push({ file, relPath: rel });
+        } catch (_) {}
+      }
+    }
+    return out;
+  }
+
+  async function ensureDirWritePermission(dirHandle) {
+    if (!dirHandle) return false;
+    try {
+      const opts = { mode: 'readwrite' };
+      if ((await dirHandle.queryPermission(opts)) === 'granted') return true;
+      if ((await dirHandle.requestPermission(opts)) === 'granted') return true;
+    } catch (_) {}
+    return false;
+  }
+
+  async function readLocalFileFromDir(dirHandle, relPath) {
+    const clean = stripFolderPrefix(relPath);
+    const parts = clean.split('/').filter(Boolean);
+    if (!parts.length) return null;
+    try {
+      let curr = dirHandle;
+      for (let i = 0; i < parts.length - 1; i++) {
+        curr = await curr.getDirectoryHandle(parts[i], { create: false });
+      }
+      const fh = await curr.getFileHandle(parts[parts.length - 1], { create: false });
+      const file = await fh.getFile();
+      if (file.size > 400 * 1024) return null;
+      const text = await file.text();
+      return text.includes('\u0000') ? null : text;
+    } catch (_) {
+      return null;
     }
   }
 
+  async function writeLocalFileToDir(dirHandle, relPath, blob) {
+    const clean = stripFolderPrefix(relPath);
+    const parts = clean.split('/').filter(Boolean);
+    if (!parts.length) throw new Error('Path kosong');
+    let curr = dirHandle;
+    for (let i = 0; i < parts.length - 1; i++) {
+      curr = await curr.getDirectoryHandle(parts[i], { create: true });
+    }
+    const fh = await curr.getFileHandle(parts[parts.length - 1], { create: true });
+    const writable = await fh.createWritable();
+    await writable.write(blob);
+    await writable.close();
+    return clean;
+  }
+
+  function stripFolderPrefix(relPath) {
+    let p = String(relPath || '').replace(/^\/+/, '');
+    if (STATE.phoneDirName && p.startsWith(STATE.phoneDirName + '/')) {
+      p = p.slice(STATE.phoneDirName.length + 1);
+    }
+    return p;
+  }
+
+  async function bindAndSyncPhoneFolder() {
+    if (!('showDirectoryPicker' in window)) {
+      showToast('📂 WebView ini tidak mendukung akses tulis folder langsung — memakai Upload Folder.', 3400);
+      $('folderInput').click();
+      return;
+    }
+    try {
+      const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+      const granted = await ensureDirWritePermission(handle);
+      if (!granted) {
+        showToast('⚠️ Izin tulis folder HP ditolak.');
+        return;
+      }
+      STATE.phoneDirHandle = handle;
+      STATE.phoneDirName = handle.name || 'Folder HP';
+
+      DOM.folderChip.classList.add('active');
+      DOM.folderChip.innerHTML = `📂 Folder: <b>${escHtml(STATE.phoneDirName)} (Edit Langsung ✓)</b>`;
+      DOM.menuFolderBtn.classList.add('active');
+      DOM.menuFolderDesc.textContent = `Terhubung ke "${STATE.phoneDirName}" — file yang diubah Gemini langsung ditimpa di folder ini.`;
+
+      showToast(`🔍 Memindai isi folder "${STATE.phoneDirName}"...`);
+      const entries = await scanDirectoryHandle(handle);
+      if (!entries.length) {
+        showToast(`✅ Folder "${STATE.phoneDirName}" siap (masih kosong, file baru akan dibuat di sini).`, 3000);
+        return;
+      }
+
+      if (STATE.serverUrl) {
+        await uploadEntriesBatch(entries);
+      } else {
+        for (const item of entries) await captureSnapshotIfText(item.relPath, item.file);
+        showToast(`✅ ${entries.length} file dipindai. Isi URL Colab lalu klik lagi untuk upload.`, 3500);
+        openModal('cfgModal');
+      }
+    } catch (e) {
+      if (e && e.name !== 'AbortError') {
+        showToast('⚠️ Gagal membuka folder: ' + (e.message || e));
+      }
+    }
+  }
+
+  // ========================
+  // DIFF ENGINE (Hitung Perubahan Baris per Baris)
+  // ========================
+  function computeLineDiff(oldStr, newStr) {
+    const isNewFile = oldStr === null || oldStr === undefined;
+    const a = isNewFile ? [] : String(oldStr).replace(/\r\n/g, '\n').split('\n');
+    const b = String(newStr ?? '').replace(/\r\n/g, '\n').split('\n');
+
+    if (!isNewFile && oldStr === newStr) {
+      return { ops: [], added: 0, removed: 0, isNew: false, unchanged: true };
+    }
+
+    // Jika file baru seluruhnya
+    if (isNewFile) {
+      const ops = b.slice(0, 600).map((line) => ({ type: 'add', text: line }));
+      if (b.length > 600) ops.push({ type: 'sep', text: `... (+${b.length - 600} baris lainnya)` });
+      return { ops, added: b.length, removed: 0, isNew: true, unchanged: false };
+    }
+
+    // Pangkas prefix & suffix yang identik agar cepat di HP
+    let start = 0;
+    while (start < a.length && start < b.length && a[start] === b[start]) start++;
+    let endA = a.length - 1;
+    let endB = b.length - 1;
+    while (endA >= start && endB >= start && a[endA] === b[endB]) { endA--; endB--; }
+
+    const midA = a.slice(start, endA + 1);
+    const midB = b.slice(start, endB + 1);
+    const ops = [];
+
+    // Context 2 baris sebelum perubahan
+    const ctxPreStart = Math.max(0, start - 2);
+    if (ctxPreStart > 0) ops.push({ type: 'sep', text: `@@ baris ${ctxPreStart + 1} @@` });
+    for (let i = ctxPreStart; i < start; i++) ops.push({ type: 'ctx', text: a[i] });
+
+    let added = 0, removed = 0;
+
+    // Jika potongan tengah kecil-menengah, pakai LCS akurat
+    if (midA.length * midB.length <= 160000) {
+      const n = midA.length, m = midB.length;
+      const dp = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+      for (let i = n - 1; i >= 0; i--) {
+        for (let j = m - 1; j >= 0; j--) {
+          dp[i][j] = midA[i] === midB[j]
+            ? dp[i + 1][j + 1] + 1
+            : Math.max(dp[i + 1][j], dp[i][j + 1]);
+        }
+      }
+      let i = 0, j = 0;
+      while (i < n && j < m) {
+        if (midA[i] === midB[j]) {
+          ops.push({ type: 'ctx', text: midA[i] }); i++; j++;
+        } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+          ops.push({ type: 'del', text: midA[i] }); removed++; i++;
+        } else {
+          ops.push({ type: 'add', text: midB[j] }); added++; j++;
+        }
+      }
+      while (i < n) { ops.push({ type: 'del', text: midA[i++] }); removed++; }
+      while (j < m) { ops.push({ type: 'add', text: midB[j++] }); added++; }
+    } else {
+      // Fallback cepat untuk file sangat besar agar WebView tetap 60fps
+      midA.slice(0, 300).forEach((l) => ops.push({ type: 'del', text: l }));
+      if (midA.length > 300) ops.push({ type: 'sep', text: `... (-${midA.length - 300} baris dihapus lainnya)` });
+      midB.slice(0, 300).forEach((l) => ops.push({ type: 'add', text: l }));
+      if (midB.length > 300) ops.push({ type: 'sep', text: `... (+${midB.length - 300} baris ditambah lainnya)` });
+      removed = midA.length;
+      added = midB.length;
+    }
+
+    // Context 2 baris sesudah perubahan
+    const ctxPostEnd = Math.min(a.length, endA + 3);
+    for (let i = endA + 1; i < ctxPostEnd; i++) ops.push({ type: 'ctx', text: a[i] });
+
+    return { ops, added, removed, isNew: false, unchanged: false };
+  }
+
+  function updateChangesBadge() {
+    const cnt = FILE_CHANGES.size;
+    DOM.changesBadge.textContent = String(cnt);
+    DOM.changesBadge.classList.toggle('show', cnt > 0);
+  }
+
+  // ========================
+  // SINKRONISASI FILE HASIL EDIT KE HP + RECORD DIFF
+  // ========================
   let isSyncingFiles = false;
-  async function autoSyncModifiedFilesToPhone(fileList) {
+  async function autoSyncModifiedFilesToPhone(fileList, force = false) {
     if (isSyncingFiles || !fileList || !fileList.length) return;
+    STATE.lastModifiedList = fileList.slice();
+
     const sig = STATE.sessionId + ':' + fileList.join('|') + ':' + STATE.historyCache.length;
-    if (sig === STATE.lastSyncedFilesSig) return;
+    if (!force && sig === STATE.lastSyncedFilesSig) return;
 
     isSyncingFiles = true;
     STATE.lastSyncedFilesSig = sig;
     safeStorageSet('ag_last_sync_sig', sig);
 
+    let writtenDirectCount = 0;
+    let downloadedCount = 0;
+
     try {
+      const canWriteDir = STATE.phoneDirHandle ? await ensureDirWritePermission(STATE.phoneDirHandle) : false;
+
       for (const relPath of fileList) {
         try {
           const res = await fetchWithTimeout(`${STATE.serverUrl}/api/file_raw?path=${encodeURIComponent(relPath)}`, {}, 30000);
           if (!res.ok) continue;
           const blob = await res.blob();
-          if (STATE.phoneDirHandle) {
-            const parts = relPath.split('/').filter(Boolean);
-            let currDir = STATE.phoneDirHandle;
-            for (let i = 0; i < parts.length - 1; i++) {
-              currDir = await currDir.getDirectoryHandle(parts[i], { create: true });
-            }
-            const fileHandle = await currDir.getFileHandle(parts[parts.length - 1], { create: true });
-            const writable = await fileHandle.createWritable();
-            await writable.write(blob);
-            await writable.close();
-          } else {
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = relPath.split('/').pop();
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            // Tunda revoke agar Download Manager Android WebView sempat mengambil blob
-            setTimeout(() => URL.revokeObjectURL(url), 10000);
-            if (fileList.length > 1) await sleep(300);
+
+          // Baca konten lama sebelum ditimpa (prioritas: langsung dari folder HP -> snapshot memori)
+          let oldText = null;
+          if (canWriteDir) {
+            oldText = await readLocalFileFromDir(STATE.phoneDirHandle, relPath);
           }
-        } catch (e) {}
+          if (oldText === null) {
+            oldText = FILE_SNAPSHOTS.get(relPath) ?? FILE_SNAPSHOTS.get(stripFolderPrefix(relPath)) ?? null;
+          }
+
+          // Cek apakah teks agar bisa dihitung diff-nya
+          let newText = null;
+          let diff = null;
+          if (blob.size <= 500 * 1024) {
+            try {
+              const txt = await blob.text();
+              if (!txt.includes('\u0000')) {
+                newText = txt;
+                diff = computeLineDiff(oldText, newText);
+              }
+            } catch (_) {}
+          }
+
+          let writeStatus = 'Diunduh ke HP';
+          let wroteDirect = false;
+
+          if (canWriteDir) {
+            try {
+              await writeLocalFileToDir(STATE.phoneDirHandle, relPath, blob);
+              writeStatus = `Diubah di Folder "${STATE.phoneDirName}" ✓`;
+              wroteDirect = true;
+              writtenDirectCount++;
+            } catch (writeErr) {
+              writeStatus = 'Gagal tulis langsung → Diunduh';
+            }
+          }
+
+          if (!wroteDirect) {
+            triggerBlobDownload(blob, relPath.split('/').pop());
+            downloadedCount++;
+            if (fileList.length > 1) await sleep(320);
+          }
+
+          // Perbarui snapshot agar edit berikutnya menghasilkan diff inkremental yang akurat
+          if (newText !== null) {
+            FILE_SNAPSHOTS.set(relPath, newText);
+            FILE_SNAPSHOTS.set(stripFolderPrefix(relPath), newText);
+          }
+
+          FILE_CHANGES.set(relPath, {
+            path: relPath,
+            size: blob.size,
+            wroteDirect,
+            writeStatus,
+            newText,
+            diff,
+            time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+          });
+        } catch (_) {}
+      }
+
+      updateChangesBadge();
+      renderChangesInLastAssistantMsg(fileList);
+
+      if (writtenDirectCount > 0) {
+        showToast(`✅ ${writtenDirectCount} file langsung diubah di Folder HP!`, 3200);
+      } else if (downloadedCount > 0) {
+        showToast(`⬇️ ${downloadedCount} file hasil edit diunduh ke HP`, 3000);
       }
     } finally {
       isSyncingFiles = false;
     }
   }
 
+  function triggerBlobDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+
+  async function downloadFileFromServer(relPath) {
+    if (!STATE.serverUrl) return;
+    try {
+      const res = await fetchWithTimeout(`${STATE.serverUrl}/api/file_raw?path=${encodeURIComponent(relPath)}`, {}, 30000);
+      if (!res.ok) throw new Error('File tidak ditemukan');
+      const blob = await res.blob();
+      triggerBlobDownload(blob, relPath.split('/').pop());
+      showToast('⬇️ Mengunduh ' + relPath.split('/').pop());
+    } catch (e) {
+      showToast('❌ Gagal mengunduh: ' + e.message);
+    }
+  }
+
+  async function resyncLastModified() {
+    if (!STATE.lastModifiedList.length) {
+      showToast('Belum ada file yang diubah di sesi ini.');
+      return;
+    }
+    await autoSyncModifiedFilesToPhone(STATE.lastModifiedList, true);
+    renderChangesDrawer();
+  }
+
+  // ========================
+  // UI DAFTAR PERUBAHAN & DIFF VIEWER
+  // ========================
+  let activeDiffPath = '';
+
+  function buildChangeRowHtml(path) {
+    const info = FILE_CHANGES.get(path);
+    const safeP = escHtml(path);
+    const encP = encodeURIComponent(path);
+
+    let statsHtml = `<span class="stat-tag">Siap di Colab</span>`;
+    if (info) {
+      const d = info.diff;
+      const diffStats = d
+        ? (d.isNew
+            ? `<span class="stat-add">Baru (+${d.added})</span>`
+            : (d.unchanged
+                ? `<span class="stat-tag">Isi identik</span>`
+                : `<span class="stat-add">+${d.added}</span> <span class="stat-del">-${d.removed}</span>`))
+        : `<span class="stat-tag">${(info.size / 1024).toFixed(1)} KB</span>`;
+      statsHtml = `${diffStats} <span class="stat-tag ${info.wroteDirect ? 'written' : ''}">• ${escHtml(info.writeStatus)}</span>`;
+    }
+
+    return `
+      <div class="change-item">
+        <div class="change-meta">
+          <div class="change-path">${safeP}</div>
+          <div class="change-stats">${statsHtml}</div>
+        </div>
+        <div class="change-btns">
+          <button class="mini-btn primary" onclick="openDiffViewer(decodeURIComponent('${encP}'))">Lihat Diff</button>
+          <button class="mini-btn" onclick="downloadFileFromServer(decodeURIComponent('${encP}'))">⬇️</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderChangesInLastAssistantMsg(fileList) {
+    const cards = DOM.chatArea.querySelectorAll('.changes-card[data-files]');
+    if (!cards.length) return;
+    const lastCard = cards[cards.length - 1];
+    const itemsBox = lastCard.querySelector('.changes-list');
+    if (itemsBox) {
+      itemsBox.innerHTML = fileList.map(buildChangeRowHtml).join('');
+    }
+  }
+
+  function renderChangesDrawer() {
+    const box = $('changesDrawerList');
+    const paths = Array.from(FILE_CHANGES.keys());
+    if (!paths.length) {
+      box.innerHTML = `<div style="font-size:13px;color:var(--muted);padding:12px 0;text-align:center;">Belum ada file yang diubah oleh Gemini pada sesi ini.</div>`;
+      return;
+    }
+    box.innerHTML = `<div class="changes-card">${paths.map(buildChangeRowHtml).join('')}</div>`;
+  }
+
+  function openChangesDrawer() {
+    renderChangesDrawer();
+    openModal('changesModal');
+  }
+
+  async function openDiffViewer(relPath) {
+    activeDiffPath = relPath;
+    $('diffFileTitle').textContent = relPath;
+
+    let info = FILE_CHANGES.get(relPath);
+    if (!info && STATE.serverUrl) {
+      $('diffFileMeta').textContent = 'Mengambil isi file dari Colab...';
+      $('diffContent').innerHTML = '';
+      openModal('diffModal');
+      try {
+        const res = await fetchWithTimeout(`${STATE.serverUrl}/api/file_raw?path=${encodeURIComponent(relPath)}`, {}, 20000);
+        if (res.ok) {
+          const blob = await res.blob();
+          const txt = await blob.text();
+          const oldText = FILE_SNAPSHOTS.get(relPath) ?? FILE_SNAPSHOTS.get(stripFolderPrefix(relPath)) ?? null;
+          info = {
+            path: relPath,
+            size: blob.size,
+            wroteDirect: false,
+            writeStatus: 'Diambil dari Colab',
+            newText: txt,
+            diff: computeLineDiff(oldText, txt)
+          };
+          FILE_CHANGES.set(relPath, info);
+          updateChangesBadge();
+        }
+      } catch (_) {}
+    } else {
+      openModal('diffModal');
+    }
+
+    if (!info || info.newText === null) {
+      $('diffFileMeta').textContent = 'File biner / terlalu besar untuk diff teks.';
+      $('diffContent').innerHTML = `<div class="diff-line ctx">Pratinjau diff teks tidak tersedia untuk file ini. Gunakan tombol Unduh.</div>`;
+      return;
+    }
+
+    const d = info.diff;
+    $('diffFileMeta').innerHTML = d.isNew
+      ? `<span class="stat-add">File Baru (+${d.added} baris)</span> • ${escHtml(info.writeStatus)}`
+      : (d.unchanged
+          ? `Tidak ada perbedaan teks • ${escHtml(info.writeStatus)}`
+          : `<span class="stat-add">+${d.added} ditambah</span>, <span class="stat-del">-${d.removed} dihapus</span> • ${escHtml(info.writeStatus)}`);
+
+    if (!d.ops.length) {
+      $('diffContent').innerHTML = `<div class="diff-line ctx">Isi file sama persis dengan versi sebelumnya.</div>`;
+      return;
+    }
+
+    $('diffContent').innerHTML = d.ops.map((op) => {
+      const prefix = op.type === 'add' ? '+ ' : op.type === 'del' ? '- ' : op.type === 'ctx' ? '  ' : '';
+      return `<div class="diff-line ${op.type}">${escHtml(prefix + op.text)}</div>`;
+    }).join('');
+  }
+
+  function copyCurrentDiffNewCode() {
+    const info = FILE_CHANGES.get(activeDiffPath);
+    if (!info || info.newText === null) { showToast('Tidak ada teks file untuk disalin.'); return; }
+    copyText(info.newText, 'Isi file baru disalin!');
+  }
+
+  function copyCurrentDiffPatch() {
+    const info = FILE_CHANGES.get(activeDiffPath);
+    if (!info || !info.diff) { showToast('Tidak ada diff untuk disalin.'); return; }
+    const patch = info.diff.ops.map((op) => {
+      const p = op.type === 'add' ? '+ ' : op.type === 'del' ? '- ' : op.type === 'ctx' ? '  ' : '';
+      return p + op.text;
+    }).join('\n');
+    copyText(patch, 'Diff disalin!');
+  }
+
+  function downloadCurrentDiffFile() {
+    if (activeDiffPath) downloadFileFromServer(activeDiffPath);
+  }
+
+  // ========================
+  // KIRIM PERINTAH & MEMORI
+  // ========================
   async function dispatchAutonomousGoal() {
     if (STATE.isDispatching) return;
     const prompt = DOM.promptBox.value.trim();
@@ -455,12 +1769,11 @@
     DOM.promptBox.value = '';
     DOM.promptBox.style.height = 'auto';
 
-    const optimisticMsg = {
+    STATE.historyCache.push({
       role: 'user',
       content: prompt,
       time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
-    };
-    STATE.historyCache.push(optimisticMsg);
+    });
     syncChatDOM(STATE.historyCache, true);
 
     try {
@@ -475,17 +1788,15 @@
       }, 15000);
 
       const data = await res.json();
-      if (!res.ok || data.ok === false) {
-        throw new Error(data.error || ('HTTP ' + res.status));
-      }
+      if (!res.ok || data.ok === false) throw new Error(data.error || ('HTTP ' + res.status));
+
       STATE.serverStatus = 'RUNNING';
       pollServer(true);
     } catch (err) {
-      // Kembalikan prompt ke kotak input jika pengiriman gagal
       STATE.historyCache.pop();
       resetAndRenderChat(STATE.historyCache);
       DOM.promptBox.value = prompt;
-      alert('⚠️ Gagal mengirim perintah: ' + (err.message || 'Server tidak terjangkau'));
+      showToast('⚠️ Gagal mengirim: ' + (err.message || 'server offline'), 3400);
     } finally {
       STATE.isDispatching = false;
       DOM.sendBtn.disabled = false;
@@ -495,6 +1806,7 @@
   async function triggerManualCompact() {
     if (!STATE.serverUrl) { openModal('cfgModal'); return; }
     try {
+      showToast('🗜️ Memeriksa memori proyek...');
       const res = await fetchWithTimeout(`${STATE.serverUrl}/api/compact_now`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -503,13 +1815,16 @@
       const data = await res.json();
       STATE.memoryBackup = data.memory || STATE.memoryBackup;
       safeStorageSet('ag_memory_backup', STATE.memoryBackup);
-      alert('Memori Proyek Kompak:\n\n' + STATE.memoryBackup);
+      $('memBody').textContent = STATE.memoryBackup || 'Belum ada ringkasan memori.';
+      openModal('memModal');
     } catch (err) {
-      alert('⚠️ Gagal memadatkan memori: ' + (err.message || 'Server offline'));
+      showToast('⚠️ Gagal memadatkan memori: ' + (err.message || 'offline'));
     }
   }
 
-  // Render Markdown aman (tetap jalan walau CDN marked gagal dimuat)
+  // ========================
+  // RENDER CHAT (GAYA CHATGPT + SALIN DI SEMUA KOLOM)
+  // ========================
   function parseMarkdownSafe(text) {
     if (typeof marked !== 'undefined' && marked.parse) {
       return marked.parse(text || '', { gfm: true, breaks: true });
@@ -517,24 +1832,96 @@
     return `<div style="white-space:pre-wrap">${escHtml(text || '')}</div>`;
   }
 
+  function enhanceCodeBlocks(container) {
+    const pres = container.querySelectorAll('pre');
+    pres.forEach((pre) => {
+      if (pre.parentElement && pre.parentElement.classList.contains('code-box')) return;
+      const codeEl = pre.querySelector('code');
+      const rawCode = codeEl ? codeEl.textContent : pre.textContent;
+      let lang = 'kode';
+      if (codeEl && codeEl.className) {
+        const m = codeEl.className.match(/language-([\w+-]+)/);
+        if (m) lang = m[1];
+      }
+
+      const box = document.createElement('div');
+      box.className = 'code-box';
+
+      const head = document.createElement('div');
+      head.className = 'code-head';
+      const lbl = document.createElement('span');
+      lbl.textContent = lang;
+      const copyBtn = document.createElement('button');
+      copyBtn.className = 'code-copy-btn';
+      copyBtn.type = 'button';
+      copyBtn.textContent = '📋 Salin';
+      copyBtn.onclick = () => copyText(rawCode, `Blok ${lang} disalin!`);
+
+      head.append(lbl, copyBtn);
+      pre.parentNode.insertBefore(box, pre);
+      box.append(head, pre);
+    });
+  }
+
   function createMsgNode(m) {
-    const div = document.createElement('div');
-    div.className = `msg ${m.role === 'user' ? 'user' : 'assistant'}`;
-    const meta = document.createElement('div');
-    meta.className = 'msg-meta';
-    meta.textContent = `${m.role === 'user' ? '👤 Kamu' : '🧠 Gemini 4 Neon High + 🛠️ Tangan GPU'} • ${m.time || ''}`;
-    const body = document.createElement('div');
-    body.className = 'msg-body';
-    if (m.role === 'user') {
-      body.textContent = m.content || '';
+    const isUser = m.role === 'user';
+    const wrap = document.createElement('div');
+    wrap.className = `msg-wrap ${isUser ? 'user' : 'assistant'}`;
+
+    const bubble = document.createElement('div');
+    bubble.className = 'msg-bubble';
+
+    if (isUser) {
+      bubble.textContent = m.content || '';
     } else {
+      const head = document.createElement('div');
+      head.className = 'asst-head';
+      head.innerHTML = `<span class="asst-avatar">⚡</span><span>Gemini 4 Neon High</span>`;
+
+      const body = document.createElement('div');
+      body.className = 'msg-body';
       body.innerHTML = parseMarkdownSafe(m.content || '');
+      enhanceCodeBlocks(body);
+
+      bubble.append(head, body);
+
+      // Kartu daftar file yang diubah pada pesan ini (dengan tombol Lihat Diff)
+      if (Array.isArray(m.modified_files) && m.modified_files.length) {
+        const card = document.createElement('div');
+        card.className = 'changes-card';
+        card.dataset.files = m.modified_files.join('|');
+        card.innerHTML = `
+          <div class="changes-head">
+            <span>🛠️ File Diubah (${m.modified_files.length})</span>
+            <span style="font-size:11px;color:var(--muted);font-weight:500;">Tap Lihat Diff</span>
+          </div>
+          <div class="changes-list">${m.modified_files.map(buildChangeRowHtml).join('')}</div>
+        `;
+        bubble.appendChild(card);
+      }
     }
-    div.append(meta, body);
-    return div;
+
+    // Bar Aksi Bawah (Salin seluruh pesan user maupun assistant)
+    const actions = document.createElement('div');
+    actions.className = 'msg-actions';
+
+    const copyBtn = document.createElement('button');
+    copyBtn.className = 'msg-act-btn';
+    copyBtn.type = 'button';
+    copyBtn.textContent = '📋 Salin';
+    copyBtn.onclick = () => copyText(m.content || '', isUser ? 'Pesanmu disalin!' : 'Jawaban disalin!');
+
+    const timeEl = document.createElement('span');
+    timeEl.className = 'msg-time';
+    timeEl.textContent = m.time || '';
+
+    actions.append(copyBtn, timeEl);
+    wrap.append(bubble, actions);
+    return wrap;
   }
 
   let renderedCount = 0;
+  let renderedSigs = [];
   let lastMsgFinger = '';
   let isPlaceholderShown = false;
 
@@ -544,6 +1931,7 @@
 
   function resetAndRenderChat(list) {
     renderedCount = 0;
+    renderedSigs = [];
     lastMsgFinger = '';
     DOM.chatArea.innerHTML = '';
     isPlaceholderShown = false;
@@ -553,22 +1941,43 @@
   function syncChatDOM(list, forceScroll = false) {
     if (!list || !list.length) {
       if (!isPlaceholderShown) {
-        DOM.chatArea.innerHTML = `<div class="msg assistant"><b>⚡ Antigravity V3 (Hard-Locked Gemini 4 Neon High)</b><br/>1. Unggah <code>gemini_session.json</code> lewat tombol <b>🔑 Upload gemini_session.json</b>.<br/>2. Unggah file/folder proyekmu.<br/>3. Ketik perintahmu, dan klik <b>📸 Intip Layar Gemini</b> kapan saja untuk melihat bukti live Gemini 4 Neon High sedang berpikir di Colab.</div>`;
+        DOM.chatArea.innerHTML = `
+          <div class="welcome-card">
+            <div class="welcome-logo">⚡</div>
+            <div style="font-size:17px;font-weight:700;">Antigravity — Gemini 4 Neon High</div>
+            <div class="welcome-steps">
+              1. Pasang <b>URL Colab</b> lewat tombol status di kiri atas.<br/>
+              2. Unggah <b>gemini_session.json</b>.<br/>
+              3. Pilih <b>Folder HP</b> agar Gemini bisa membaca, mengubah file langsung, &amp; menampilkan perbandingan <b>Diff</b>.
+            </div>
+            <div class="quick-grid">
+              <button class="quick-btn" onclick="bindAndSyncPhoneFolder()">📱 Pilih Folder HP</button>
+              <button class="quick-btn" onclick="$('sessionFileInput').click()">🔑 Upload Sesi</button>
+              <button class="quick-btn" onclick="toggleWakeLock()">☀️ Layar Nyala</button>
+              <button class="quick-btn" onclick="openModal('cfgModal')">⚙️ Atur Server</button>
+            </div>
+          </div>
+        `;
         isPlaceholderShown = true;
         renderedCount = 0;
+        renderedSigs = [];
         lastMsgFinger = '';
       }
       return;
     }
 
-    const last = list[list.length - 1];
-    const finger = `${list.length}:${last.role}:${(last.content || '').length}:${last.time || ''}`;
+    const sigs = list.map((m) =>
+      `${m.role}:${(m.content || '').length}:${m.time || ''}:${(m.modified_files || []).length}`
+    );
+    const finger = sigs.join('|');
     if (finger === lastMsgFinger) return;
 
     const shouldScroll = forceScroll || isNearBottom();
+    const prefixMatches = !isPlaceholderShown &&
+      list.length >= renderedCount &&
+      renderedSigs.every((s, idx) => sigs[idx] === s);
 
-    // Jika jumlah pesan menyusut (misal habis Auto-Compact), reset bersih
-    if (list.length < renderedCount || isPlaceholderShown) {
+    if (!prefixMatches) {
       DOM.chatArea.innerHTML = '';
       renderedCount = 0;
       isPlaceholderShown = false;
@@ -580,6 +1989,7 @@
     }
     DOM.chatArea.appendChild(frag);
     renderedCount = list.length;
+    renderedSigs = sigs;
     lastMsgFinger = finger;
 
     if (shouldScroll) {
@@ -587,6 +1997,9 @@
     }
   }
 
+  // ========================
+  // ADAPTIVE POLLING SERVER
+  // ========================
   let lastStepsSig = '';
   function scheduleNextPoll() {
     clearTimeout(STATE.pollTimer);
@@ -615,46 +2028,53 @@
       STATE.serverStatus = data.status || 'IDLE';
       if (STATE.serverStatus === 'RUNNING') {
         DOM.connDot.className = 'dot busy';
-        DOM.connTxt.textContent = 'Bernalar...';
+        DOM.connTxt.textContent = 'Kerja...';
       } else {
         DOM.connDot.className = 'dot online';
         DOM.connTxt.textContent = 'Online';
       }
 
-      DOM.brainStatus.textContent = data.has_session_file
-        ? (data.verified_brain || 'Gemini 4 Neon (High) Siap')
-        : '⚠️ Upload gemini_session.json dulu!';
-
-      DOM.sessBtnLbl.classList.toggle('active', !!data.has_session_file);
+      if (data.has_session_file) {
+        DOM.brainStatus.textContent = data.verified_brain || 'Gemini 4 Neon High Siap';
+        DOM.brainStatus.className = 'title-sub ok';
+        DOM.sessionAlert.classList.remove('show');
+        DOM.menuSessBtn.classList.add('active');
+        DOM.menuSessDesc.textContent = 'Terpasang di Colab ✓ (tap untuk mengganti cookie)';
+      } else {
+        DOM.brainStatus.textContent = 'Upload gemini_session.json dulu';
+        DOM.brainStatus.className = 'title-sub warn';
+        DOM.sessionAlert.classList.add('show');
+        DOM.menuSessBtn.classList.remove('active');
+        DOM.menuSessDesc.textContent = 'Belum terpasang — wajib upload agar Gemini Web aktif.';
+      }
 
       if (data.compacted_memory && data.compacted_memory !== STATE.memoryBackup) {
         STATE.memoryBackup = data.compacted_memory;
         safeStorageSet('ag_memory_backup', STATE.memoryBackup);
       }
 
-      // Hanya update DOM tracker jika ada langkah baru
+      // Update Accordion Live Tracker
       if (STATE.serverStatus === 'RUNNING' && data.live_steps && data.live_steps.length) {
         const lastStep = data.live_steps[data.live_steps.length - 1];
         const stepsSig = `${data.live_steps.length}:${lastStep.time}:${lastStep.title}`;
         DOM.loopTracker.classList.add('show');
         if (stepsSig !== lastStepsSig) {
           lastStepsSig = stepsSig;
-          DOM.loopTracker.innerHTML = data.live_steps.map((s) =>
-            `<div class="step-row"><span>[${escHtml(s.time)}] <b>${escHtml(s.title)}</b></span><div class="step-detail">${escHtml(s.detail)}</div></div>`
+          DOM.trackerSummary.textContent = lastStep.title;
+          DOM.trackerBody.innerHTML = data.live_steps.map((s) =>
+            `<div class="step-row"><span>[${escHtml(s.time)}] <b>${escHtml(s.title)}</b></span>${s.detail ? `<div class="step-detail">${escHtml(s.detail)}</div>` : ''}</div>`
           ).join('');
-          DOM.loopTracker.scrollTop = DOM.loopTracker.scrollHeight;
+          DOM.trackerBody.scrollTop = DOM.trackerBody.scrollHeight;
         }
-      } else if (lastStepsSig !== '') {
+      } else if (lastStepsSig !== '' || DOM.loopTracker.classList.contains('show')) {
         lastStepsSig = '';
         DOM.loopTracker.classList.remove('show');
       }
 
       if (Array.isArray(data.history) && (data.history.length >= STATE.historyCache.length || (STATE.serverStatus === 'IDLE' && data.history.length > 0))) {
-        const srvLast = data.history[data.history.length - 1];
-        const curLast = STATE.historyCache[STATE.historyCache.length - 1];
-        const changed = data.history.length !== STATE.historyCache.length ||
-          (srvLast && curLast && srvLast.content !== curLast.content);
-        if (changed) {
+        const srvSig = data.history.map((m) => `${m.role}:${(m.content || '').length}:${m.time || ''}`).join('|');
+        const curSig = STATE.historyCache.map((m) => `${m.role}:${(m.content || '').length}:${m.time || ''}`).join('|');
+        if (srvSig !== curSig) {
           STATE.historyCache = data.history;
           safeStorageSet('ag_history_cache', JSON.stringify(STATE.historyCache));
           syncChatDOM(STATE.historyCache);
@@ -664,7 +2084,7 @@
       if (STATE.serverStatus === 'IDLE' && data.modified_files && data.modified_files.length) {
         autoSyncModifiedFilesToPhone(data.modified_files);
       }
-    } catch (e) {
+    } catch (_) {
       STATE.serverStatus = 'IDLE';
       DOM.connDot.className = 'dot';
       DOM.connTxt.textContent = 'Offline';
@@ -674,15 +2094,19 @@
     }
   }
 
-  // Jeda polling saat layar HP mati / pindah aplikasi, langsung sync saat dibuka kembali
+  // Re-acquire Wake Lock & refresh polling saat aplikasi dibuka kembali
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) clearTimeout(STATE.pollTimer);
-    else pollServer(true);
+    if (document.hidden) {
+      clearTimeout(STATE.pollTimer);
+    } else {
+      if (STATE.wakeWanted) acquireWakeLock(true);
+      pollServer(true);
+    }
   });
 
-  // Inisialisasi awal setelah defer script marked siap
   window.addEventListener('DOMContentLoaded', () => {
     syncChatDOM(STATE.historyCache, true);
+    if (STATE.wakeWanted) acquireWakeLock(true);
     pollServer(true);
   });
 </script>
