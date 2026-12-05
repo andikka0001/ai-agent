@@ -9,9 +9,11 @@
   <title>Antigravity — Gemini 4 Neon High</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
   <style>
     :root {
       --bg: #0d0d0d;
+      --sidebar-bg: #121214;
       --surface: #171717;
       --surface-2: #212121;
       --surface-3: #2a2a2a;
@@ -38,14 +40,14 @@
       overflow: hidden;
     }
 
-    /* Frame Compact Anti-Over-Fullscreen (pas di HP & WebView APK apapun) */
+    /* Frame Compact Anti-Over-Fullscreen */
     .app-shell {
       position: fixed;
       top: 0;
       left: 0;
       right: 0;
       height: var(--app-h);
-      max-width: 780px;
+      max-width: 820px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
@@ -54,7 +56,7 @@
       padding-top: env(safe-area-inset-top, 0px);
     }
 
-    /* Header Tunggal Super-Compact (44px) agar kolom chat tinggi maksimal */
+    /* Header Tunggal Super-Compact (44px) dengan Tombol Sidebar Pojok Kiri */
     .topbar {
       height: 44px;
       padding: 0 8px;
@@ -66,21 +68,41 @@
       gap: 6px;
       flex-shrink: 0;
     }
-    .conn-pill {
+    .left-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .menu-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 17px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .menu-btn:active { transform: scale(0.92); background: var(--surface-2); }
+
+    .conn-dot-btn {
       display: inline-flex;
       align-items: center;
       gap: 5px;
       height: 30px;
-      padding: 0 9px;
+      padding: 0 8px;
       border-radius: 999px;
       background: var(--surface);
       border: 1px solid var(--border);
       color: var(--text);
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
-      flex-shrink: 0;
     }
     .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--red); flex-shrink: 0; }
     .dot.online { background: var(--green); box-shadow: 0 0 7px rgba(16, 185, 129, 0.7); }
@@ -171,6 +193,181 @@
     .chip-mini { display: inline-flex; align-items: center; gap: 3px; cursor: pointer; }
     .chip-mini b { color: var(--text); font-weight: 600; }
     .chip-mini.active b { color: var(--green); }
+
+    /* SIDEBAR KIRI ALA CHATGPT APK */
+    .sidebar-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      z-index: 70;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      backdrop-filter: blur(2px);
+    }
+    .sidebar-backdrop.open { opacity: 1; pointer-events: auto; }
+
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: min(84vw, 310px);
+      background: var(--sidebar-bg);
+      border-right: 1px solid var(--border);
+      z-index: 75;
+      transform: translateX(-104%);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      flex-direction: column;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--apk-bottom-extra));
+    }
+    .sidebar.open { transform: translateX(0); }
+
+    .sb-head {
+      padding: 12px 12px 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .sb-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 14px;
+    }
+    .sb-logo {
+      width: 26px; height: 26px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 13px;
+    }
+    .sb-new-btn {
+      margin: 10px 12px 6px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid #35353a;
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .sb-new-btn:active { background: var(--surface-3); }
+
+    .sb-section-lbl {
+      padding: 8px 14px 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .sb-tools {
+      padding: 2px 10px 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sb-tool-btn {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+    }
+    .sb-tool-btn:hover, .sb-tool-btn:active { background: var(--surface-2); }
+    .sb-tool-btn.featured {
+      background: rgba(56, 189, 248, 0.1);
+      border-color: rgba(56, 189, 248, 0.3);
+      color: #7dd3fc;
+    }
+    .sb-tool-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .sb-tool-tag {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 99px;
+      background: var(--surface-3);
+      color: var(--muted);
+    }
+
+    /* Daftar Story Chat */
+    .sb-stories {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 4px 10px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .story-item {
+      padding: 9px 10px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .story-item:active { background: var(--surface-2); }
+    .story-item.active {
+      background: var(--surface-2);
+      border-color: #36363c;
+    }
+    .story-meta { min-width: 0; flex: 1; }
+    .story-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .story-item.active .story-title { font-weight: 700; color: #fff; }
+    .story-sub { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+    .story-acts { display: flex; gap: 2px; flex-shrink: 0; }
+    .story-act {
+      width: 26px; height: 26px;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .story-act:active { background: var(--surface-3); color: var(--text); }
+
+    .sb-foot {
+      padding: 9px 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+    }
 
     /* Live Background Tracker Accordion */
     .tracker-wrap {
@@ -282,7 +479,7 @@
       cursor: pointer;
     }
 
-    /* Gelembung Pesan Gaya ChatGPT Mobile (Responsif) */
+    /* Gelembung Pesan Gaya ChatGPT Mobile */
     .msg-wrap {
       display: flex;
       flex-direction: column;
@@ -447,8 +644,10 @@
       font-size: 10.5px;
       font-weight: 600;
       cursor: pointer;
+      white-space: nowrap;
     }
     .mini-btn.primary { border-color: var(--accent); color: var(--accent); }
+    .mini-btn.green { border-color: var(--green); color: #6ee7b7; }
 
     .upload-bar-wrap {
       display: none;
@@ -478,7 +677,7 @@
     }
     .alert-strip.show { display: flex; }
 
-    /* Composer Compact Mengambang + Safe Bottom Area */
+    /* Composer Compact Mengambang */
     .composer-wrap {
       padding: 6px 10px calc(max(8px, env(safe-area-inset-bottom, 0px)) + var(--apk-bottom-extra));
       background: var(--bg);
@@ -542,13 +741,14 @@
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.72);
-      z-index: 60;
+      background: rgba(0, 0, 0, 0.74);
+      z-index: 80;
       align-items: flex-end;
       justify-content: center;
       backdrop-filter: blur(2px);
     }
-    .modal-bg.center { align-items: center; padding: 14px; }
+    .modal-bg.center { align-items: center; padding: 12px; }
+    .modal-bg.full { align-items: stretch; padding: 0; }
     .modal-bg.open { display: flex; }
 
     .sheet {
@@ -556,9 +756,9 @@
       border-top: 1px solid var(--border);
       border-radius: 20px 20px 0 0;
       width: 100%;
-      max-width: 560px;
+      max-width: 580px;
       padding: 12px 14px calc(16px + env(safe-area-inset-bottom, 0px) + var(--apk-bottom-extra));
-      max-height: 82%;
+      max-height: 84%;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -628,6 +828,7 @@
       text-align: center;
     }
     .btn.primary { background: #ffffff; color: #0d0d0d; border-color: #ffffff; }
+    .btn.accent { background: linear-gradient(135deg, #0284c7, #7c3aed); color: #fff; border: none; }
     .btn.danger { border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
 
     .diag-box {
@@ -646,6 +847,169 @@
     .diag-box.show { display: block; }
     .diag-box.ok { border-color: rgba(16, 185, 129, 0.55); color: #6ee7b7; }
     .diag-box.err { border-color: rgba(239, 68, 68, 0.55); color: #fca5a5; }
+
+    /* QR Scanner View */
+    .qr-viewport {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      max-height: 290px;
+      background: #050507;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .qr-viewport video { width: 100%; height: 100%; object-fit: cover; }
+    .qr-reticle {
+      position: absolute;
+      width: 180px;
+      height: 180px;
+      border: 2.5px solid var(--accent);
+      border-radius: 16px;
+      box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.42);
+      pointer-events: none;
+    }
+    .qr-status {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      min-height: 18px;
+    }
+
+    /* PANEL TERMINAL COLAB (FITUR TERPISAH DI SIDEBAR) */
+    .term-panel {
+      width: 100%;
+      max-width: 820px;
+      height: var(--app-h);
+      margin: 0 auto;
+      background: #07090d;
+      display: flex;
+      flex-direction: column;
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+    .term-head {
+      padding: 8px 10px;
+      background: #11141c;
+      border-bottom: 1px solid #242b3a;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .term-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #38bdf8;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .term-cwd {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px;
+      color: #6ee7b7;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .term-head-btns { display: flex; gap: 5px; flex-shrink: 0; }
+
+    .term-presets {
+      padding: 6px 10px;
+      background: #0c0f15;
+      border-bottom: 1px solid #1e2432;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      flex-shrink: 0;
+    }
+    .term-presets::-webkit-scrollbar { display: none; }
+    .term-chip {
+      padding: 4px 9px;
+      border-radius: 99px;
+      border: 1px solid #283145;
+      background: #141923;
+      color: #cbd5e1;
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .term-chip:active { background: #1e293b; color: #38bdf8; }
+
+    .term-out {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 10px 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #e2e8f0;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .term-entry {
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px dashed #1f2937;
+    }
+    .term-entry:last-child { border-bottom: none; }
+    .term-cmd-line {
+      color: #38bdf8;
+      font-weight: 700;
+      white-space: pre-wrap;
+      word-break: break-all;
+      margin-bottom: 4px;
+    }
+    .term-stdout { white-space: pre-wrap; word-break: break-word; color: #e2e8f0; }
+    .term-stderr { white-space: pre-wrap; word-break: break-word; color: #fca5a5; margin-top: 3px; }
+    .term-meta {
+      margin-top: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10.5px;
+      color: #64748b;
+    }
+    .term-exit-ok { color: #34d399; font-weight: 700; }
+    .term-exit-err { color: #f87171; font-weight: 700; }
+
+    .term-input-bar {
+      padding: 8px 10px calc(max(8px, env(safe-area-inset-bottom, 0px)) + var(--apk-bottom-extra));
+      background: #11141c;
+      border-top: 1px solid #242b3a;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .term-textarea {
+      width: 100%;
+      background: #05070a;
+      color: #f8fafc;
+      border: 1px solid #2c3548;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      line-height: 1.4;
+      resize: none;
+      min-height: 40px;
+      max-height: 120px;
+      outline: none;
+    }
+    .term-input-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
 
     .diff-box {
       background: #070709;
@@ -680,7 +1044,7 @@
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s, transform 0.2s;
-      z-index: 90;
+      z-index: 95;
       max-width: 90vw;
       white-space: nowrap;
       overflow: hidden;
@@ -695,34 +1059,82 @@
 </head>
 <body>
 
-  <div class="app-shell">
-    <!-- Header Compact 44px -->
-    <header class="topbar">
-      <button class="conn-pill" onclick="openModal('cfgModal')" title="Pengaturan Server">
-        <span id="connDot" class="dot"></span>
-        <span id="connTxt">Server</span>
+  <!-- SIDEBAR KIRI (STORY CHAT + TERMINAL + QR SCANNER) -->
+  <div id="sidebarBackdrop" class="sidebar-backdrop" onclick="closeSidebar()"></div>
+  <aside id="sidebar" class="sidebar">
+    <div class="sb-head">
+      <div class="sb-brand">
+        <span class="sb-logo">⚡</span>
+        <span>Antigravity 4</span>
+      </div>
+      <button class="mini-btn" onclick="closeSidebar()">✕</button>
+    </div>
+
+    <button class="sb-new-btn" onclick="createNewChatThread(true)">
+      <span>✏️</span>
+      <span>Chat Baru</span>
+    </button>
+
+    <div class="sb-section-lbl">Fitur Khusus</div>
+    <div class="sb-tools">
+      <button class="sb-tool-btn featured" onclick="closeSidebar(); openTerminalModal();">
+        <span class="sb-tool-left"><span>💻</span><span>Terminal Colab</span></span>
+        <span class="sb-tool-tag">Bash</span>
       </button>
+      <button class="sb-tool-btn" onclick="closeSidebar(); openQrScanner();">
+        <span class="sb-tool-left"><span>📷</span><span>Scan QR Server Colab</span></span>
+        <span class="sb-tool-tag">Auto</span>
+      </button>
+      <button class="sb-tool-btn" onclick="closeSidebar(); viewGeminiScreen();">
+        <span class="sb-tool-left"><span>📸</span><span>Intip Layar Gemini Web</span></span>
+      </button>
+      <button class="sb-tool-btn" onclick="closeSidebar(); openModal('cfgModal');">
+        <span class="sb-tool-left"><span>⚙️</span><span>Pengaturan Server &amp; APK</span></span>
+      </button>
+    </div>
+
+    <div class="sb-section-lbl" style="display:flex;justify-content:space-between;align-items:center;">
+      <span>Riwayat Chat (Story)</span>
+      <span id="storyCountLbl" style="font-weight:600;color:#737373;">0</span>
+    </div>
+    <div id="storyList" class="sb-stories"></div>
+
+    <div class="sb-foot">
+      <span id="sbServerLabel" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px;">Server: Belum diatur</span>
+      <button class="mini-btn" onclick="closeSidebar(); openModal('cfgModal');">Ubah</button>
+    </div>
+  </aside>
+
+  <!-- SHELL UTAMA COMPACT -->
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="left-group">
+        <button class="menu-btn" onclick="openSidebar()" title="Menu & Story Chat">☰</button>
+        <button class="conn-dot-btn" onclick="openModal('cfgModal')" title="Status Server Colab">
+          <span id="connDot" class="dot"></span>
+          <span id="connTxt">Server</span>
+        </button>
+      </div>
 
       <div class="title-wrap" onclick="openModal('cfgModal')">
-        <div class="title-main">Antigravity 4</div>
+        <div id="activeChatTitle" class="title-main">Antigravity 4</div>
         <div id="brainStatus" class="title-sub">Menunggu Server...</div>
       </div>
 
       <div class="top-actions">
         <button id="wakeBtn" class="icon-btn" onclick="toggleWakeLock()" title="Layar Tetap Nyala">☀️</button>
-        <button class="icon-btn" onclick="viewGeminiScreen()" title="Intip Layar Gemini">📸</button>
-        <button id="changesBtn" class="icon-btn" onclick="openChangesDrawer()" title="Riwayat Perubahan File">
+        <button class="icon-btn" onclick="openQrScanner()" title="Scan QR Server Colab">📷</button>
+        <button id="changesBtn" class="icon-btn" onclick="openChangesDrawer()" title="Perubahan File">
           📁
           <span id="changesBadge" class="badge-cnt">0</span>
         </button>
       </div>
     </header>
 
-    <!-- Micro-strip 24px -->
     <div class="micro-strip">
       <span id="folderChip" class="chip-mini" onclick="bindOrRestorePhoneFolder()">📂 <b>Pilih Folder HP</b></span>
       <span id="wakeChip" class="chip-mini" onclick="toggleWakeLock()">💡 <b>Layar Normal</b></span>
-      <span id="pinSessionInfo" class="chip-mini" onclick="openModal('cfgModal')">🔒 <b>-</b></span>
+      <span class="chip-mini" onclick="openTerminalModal()">💻 <b>Terminal</b></span>
     </div>
 
     <!-- Live Background Execution Tracker -->
@@ -730,7 +1142,7 @@
       <div class="tracker-head" onclick="toggleTrackerBody()">
         <div class="tracker-head-left">
           <span class="spinner"></span>
-          <span id="trackerSummary" class="tracker-title">Berjalan di background Colab (aman di-close/refresh)...</span>
+          <span id="trackerSummary" class="tracker-title">Berjalan di background Colab...</span>
         </div>
         <span id="trackerTimer" class="tracker-timer">00:00</span>
         <button class="mini-btn" type="button" onclick="event.stopPropagation(); copyTrackerLog();" title="Salin log">📋</button>
@@ -760,6 +1172,7 @@
     <input id="bigFileInput" type="file" multiple style="display:none" />
     <input id="folderInput" type="file" webkitdirectory directory multiple style="display:none" />
     <input id="sessionFileInput" type="file" accept=".json" style="display:none" />
+    <input id="qrImageInput" type="file" accept="image/*" style="display:none" />
 
     <!-- Composer Compact -->
     <footer class="composer-wrap">
@@ -772,6 +1185,63 @@
   </div>
 
   <div id="toast" class="toast"></div>
+
+  <!-- MODAL TERMINAL COLAB TERPISAH (DARI SIDEBAR) -->
+  <div id="termModal" class="modal-bg full">
+    <div class="term-panel">
+      <div class="term-head">
+        <div class="term-title">
+          <span>💻 Terminal Colab</span>
+          <span id="termCwdLbl" class="term-cwd">/content/workspace</span>
+        </div>
+        <div class="term-head-btns">
+          <button class="mini-btn green" onclick="copyTerminalLog()">📋 Copy Log</button>
+          <button class="mini-btn" onclick="clearTerminalLog()">🧹 Clear</button>
+          <button class="mini-btn" onclick="closeModal('termModal')">✕</button>
+        </div>
+      </div>
+
+      <div class="term-presets">
+        <button class="term-chip" onclick="runQuickCmd('nvidia-smi')">nvidia-smi</button>
+        <button class="term-chip" onclick="runQuickCmd('ls -la')">ls -la</button>
+        <button class="term-chip" onclick="runQuickCmd('tail -n 30 /content/server.log')">server.log</button>
+        <button class="term-chip" onclick="runQuickCmd('tail -n 25 /content/llama_worker.log')">gpu.log</button>
+        <button class="term-chip" onclick="runQuickCmd('curl -s http://127.0.0.1:8000/health')">health</button>
+        <button class="term-chip" onclick="runQuickCmd('df -h /content')">disk</button>
+      </div>
+
+      <div id="termOutput" class="term-out"></div>
+
+      <div class="term-input-bar">
+        <textarea id="termInput" class="term-textarea" rows="2" placeholder="Ketik atau paste perintah / skrip bash Colab di sini..."></textarea>
+        <div class="term-input-actions">
+          <button class="btn" style="flex:0 0 auto;padding:8px 12px;" onclick="pasteToTerminal()">📋 Paste</button>
+          <button class="btn" style="flex:0 0 auto;padding:8px 10px;" onclick="copyTerminalLog()">📄 Copy Log</button>
+          <button id="termRunBtn" class="btn accent" style="padding:8px 14px;" onclick="runTerminalCommand()">▶ Jalankan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL SCAN QR COLAB -->
+  <div id="qrModal" class="modal-bg center" onclick="if(event.target===this) closeQrScanner()">
+    <div class="sheet">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <h3>📷 Scan QR Server Colab</h3>
+        <button class="mini-btn" onclick="closeQrScanner()">✕</button>
+      </div>
+      <div class="qr-viewport">
+        <video id="qrVideo" playsinline muted></video>
+        <div class="qr-reticle"></div>
+        <canvas id="qrCanvas" style="display:none;"></canvas>
+      </div>
+      <div id="qrStatus" class="qr-status">Arahkan kamera ke QR Code yang tampil di Colab...</div>
+      <div class="btn-row">
+        <button class="btn primary" onclick="$('qrImageInput').click()">🖼️ Scan dari Galeri/Screenshot</button>
+        <button class="btn" onclick="closeQrScanner(); openModal('cfgModal');">⌨️ Input Manual</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Bottom Sheet Menu (+) -->
   <div id="toolsSheet" class="modal-bg" onclick="if(event.target===this) closeModal('toolsSheet')">
@@ -819,11 +1289,11 @@
         </div>
       </button>
 
-      <button class="menu-item" onclick="closeModal('toolsSheet'); openModal('cfgModal');">
-        <span class="menu-ico">⚙️</span>
+      <button class="menu-item" onclick="closeModal('toolsSheet'); openTerminalModal();">
+        <span class="menu-ico">💻</span>
         <div class="menu-txt">
-          <div class="menu-title">Pengaturan Server &amp; Ukuran Layar APK</div>
-          <div class="menu-desc">Ganti URL tunnel, tes koneksi, atau atur jarak bawah APK.</div>
+          <div class="menu-title">Buka Terminal Colab</div>
+          <div class="menu-desc">Tempel &amp; jalankan perintah bash langsung di server Colab.</div>
         </div>
       </button>
     </div>
@@ -833,9 +1303,12 @@
   <div id="cfgModal" class="modal-bg center" onclick="if(event.target===this) closeModal('cfgModal')">
     <div class="sheet">
       <h3>⚙️ Server Colab &amp; Tampilan APK</h3>
-      <label class="field-lbl">URL Tunnel Colab (otomatis dibersihkan ke https://):</label>
-      <input id="serverUrlInp" class="field-inp" type="url" inputmode="url" placeholder="https://xxxx.trycloudflare.com atau https://xxxx.lhr.life" />
-      <label class="field-lbl">ID Sesi Proyek (Anti-Reset &amp; Background Resume):</label>
+      <label class="field-lbl">URL Tunnel Colab (bisa juga lewat Scan QR):</label>
+      <div style="display:flex;gap:6px;">
+        <input id="serverUrlInp" class="field-inp" style="flex:1;" type="url" inputmode="url" placeholder="https://xxxx.trycloudflare.com" />
+        <button class="btn accent" style="flex:0 0 auto;padding:0 12px;" onclick="closeModal('cfgModal'); openQrScanner();">📷 QR</button>
+      </div>
+      <label class="field-lbl">ID Sesi Chat Aktif:</label>
       <input id="sessionIdInp" class="field-inp" />
 
       <div class="toggle-row">
@@ -851,10 +1324,7 @@
         <button class="btn primary" onclick="saveServerConfig()">💾 Simpan &amp; Sambung</button>
         <button class="btn" onclick="testServerConnection()">🔎 Tes Koneksi</button>
       </div>
-      <div class="btn-row">
-        <button class="btn danger" onclick="createNewPinnedProject()">🆕 Proyek Baru</button>
-        <button class="btn" onclick="closeModal('cfgModal')">Tutup</button>
-      </div>
+      <button class="btn" onclick="closeModal('cfgModal')">Tutup</button>
     </div>
   </div>
 
@@ -917,11 +1387,16 @@
 <script>
   const $ = (id) => document.getElementById(id);
   const DOM = {
+    sidebar: $('sidebar'),
+    sidebarBackdrop: $('sidebarBackdrop'),
+    storyList: $('storyList'),
+    storyCountLbl: $('storyCountLbl'),
+    sbServerLabel: $('sbServerLabel'),
+    activeChatTitle: $('activeChatTitle'),
     serverUrlInp: $('serverUrlInp'),
     sessionIdInp: $('sessionIdInp'),
     safePadBtn: $('safePadBtn'),
     connDiag: $('connDiag'),
-    pinSessionInfo: $('pinSessionInfo'),
     connDot: $('connDot'),
     connTxt: $('connTxt'),
     brainStatus: $('brainStatus'),
@@ -946,11 +1421,18 @@
     menuFolderDesc: $('menuFolderDesc'),
     menuSessBtn: $('menuSessBtn'),
     menuSessDesc: $('menuSessDesc'),
+    termOutput: $('termOutput'),
+    termInput: $('termInput'),
+    termCwdLbl: $('termCwdLbl'),
+    termRunBtn: $('termRunBtn'),
+    qrVideo: $('qrVideo'),
+    qrCanvas: $('qrCanvas'),
+    qrStatus: $('qrStatus'),
     toast: $('toast')
   };
 
   // ========================
-  // VIEWPORT DINAMIS ANTI OVER-FULLSCREEN (HP & APK APAPUN)
+  // VIEWPORT DINAMIS ANTI OVER-FULLSCREEN
   // ========================
   function syncViewportHeight() {
     const vv = window.visualViewport;
@@ -964,7 +1446,6 @@
     window.visualViewport.addEventListener('scroll', syncViewportHeight);
   }
 
-  // Jarak aman bawah ekstra untuk APK yang menutupi navigasi HP
   function applyApkSafePad() {
     const on = localStorage.getItem('ag_apk_safe_pad') === '1';
     document.documentElement.style.setProperty('--apk-bottom-extra', on ? '18px' : '0px');
@@ -1041,8 +1522,15 @@
     try {
       localStorage.setItem(key, val);
     } catch (_) {
-      if (key === 'ag_history_cache' && Array.isArray(STATE.historyCache) && STATE.historyCache.length > 6) {
-        try { localStorage.setItem(key, JSON.stringify(STATE.historyCache.slice(-6))); } catch (__) {}
+      // Jika storage penuh, pangkas riwayat chat terlama
+      if (key === 'ag_threads_v1' && Array.isArray(STATE.threads) && STATE.threads.length > 1) {
+        try {
+          const trimmed = STATE.threads.slice(0, 10).map((t) => ({
+            ...t,
+            history: (t.history || []).slice(-12)
+          }));
+          localStorage.setItem(key, JSON.stringify(trimmed));
+        } catch (__) {}
       }
     }
   }
@@ -1051,7 +1539,6 @@
     try { return JSON.parse(raw); } catch (_) { return fallback; }
   }
 
-  // IndexedDB kecil untuk mengingat Folder HP walau halaman di-refresh / APK ditutup
   const IDB_STORE = {
     open() {
       return new Promise((resolve, reject) => {
@@ -1065,16 +1552,14 @@
     async saveDir(handle) {
       try {
         const db = await this.open();
-        const tx = db.transaction('handles', 'readwrite');
-        tx.objectStore('handles').put(handle, 'phone_dir');
+        db.transaction('handles', 'readwrite').objectStore('handles').put(handle, 'phone_dir');
       } catch (_) {}
     },
     async loadDir() {
       try {
         const db = await this.open();
         return await new Promise((resolve) => {
-          const tx = db.transaction('handles', 'readonly');
-          const req = tx.objectStore('handles').get('phone_dir');
+          const req = db.transaction('handles', 'readonly').objectStore('handles').get('phone_dir');
           req.onsuccess = () => resolve(req.result || null);
           req.onerror = () => resolve(null);
         });
@@ -1106,7 +1591,7 @@
           headers: { ...(opts.headers || {}), 'X-Pinggy-No-Screen': 'true', 'bypass-tunnel-reminder': 'true' }
         }, timeoutMs, externalCtrl);
       }
-      throw new Error('Respons bukan JSON (terhalang halaman peringatan tunnel / salah URL)');
+      throw new Error('Respons bukan JSON (terhalang layar tunnel / salah URL)');
     }
   }
 
@@ -1115,23 +1600,64 @@
     if (err.name === 'AbortError') return 'Timeout — server tidak merespons';
     const msg = String(err.message || err);
     if (/failed to fetch|networkerror|load failed/i.test(msg)) {
-      return 'Diblokir DNS/CORS/SSL WebView (cek URL atau buka via Chrome Android)';
+      return 'Diblokir DNS/CORS/SSL WebView (cek URL atau buka di Chrome Android)';
     }
     return msg;
   }
 
-  // Simpan ringkasan & detail diff (otomatis terisi dari server Colab walau APK habis ditutup!)
+  // ========================
+  // MANAJEMEN STORY CHAT (MULTI-THREAD ALA CHATGPT)
+  // ========================
+  function loadInitialThreads() {
+    let threads = safeJsonParse(localStorage.getItem('ag_threads_v1') || 'null', null);
+    if (Array.isArray(threads) && threads.length) return threads;
+
+    // Migrasi otomatis dari sesi tunggal versi lama
+    const oldSid = localStorage.getItem('ag_pinned_sid') || ('chat-' + Math.random().toString(36).slice(2, 9));
+    const oldHist = safeJsonParse(localStorage.getItem('ag_history_cache') || '[]', []);
+    const oldMem = localStorage.getItem('ag_memory_backup') || '';
+    const firstUser = oldHist.find((m) => m.role === 'user');
+    return [{
+      id: oldSid,
+      title: firstUser ? makeThreadTitle(firstUser.content) : 'Chat Baru',
+      updatedAt: Date.now(),
+      history: oldHist,
+      memoryBackup: oldMem,
+      lastSyncedJobId: localStorage.getItem('ag_last_synced_job') || ''
+    }];
+  }
+
+  function makeThreadTitle(text) {
+    const clean = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!clean) return 'Chat Baru';
+    return clean.length > 38 ? clean.slice(0, 38) + '…' : clean;
+  }
+
+  function fmtShortDate(ts) {
+    if (!ts) return '';
+    const d = new Date(ts);
+    const now = new Date();
+    if (d.toDateString() === now.toDateString()) {
+      return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    }
+    return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' });
+  }
+
   const FILE_SUMMARIES = new Map();
   const FILE_DIFF_CACHE = new Map();
-
   const urlParamServer = cleanServerUrl(new URLSearchParams(location.search).get('server') || '');
+
+  const initialThreads = loadInitialThreads();
+  const savedActiveId = localStorage.getItem('ag_pinned_sid') || initialThreads[0].id;
+  const activeThreadObj = initialThreads.find((t) => t.id === savedActiveId) || initialThreads[0];
 
   const STATE = {
     serverUrl: urlParamServer || cleanServerUrl(localStorage.getItem('ag_server_url') || ''),
-    sessionId: localStorage.getItem('ag_pinned_sid') || ('proj-' + Math.random().toString(36).slice(2, 9)),
-    memoryBackup: localStorage.getItem('ag_memory_backup') || '',
-    historyCache: safeJsonParse(localStorage.getItem('ag_history_cache') || '[]', []),
-    lastSyncedJobId: localStorage.getItem('ag_last_synced_job') || '',
+    threads: initialThreads,
+    sessionId: activeThreadObj.id,
+    memoryBackup: activeThreadObj.memoryBackup || '',
+    historyCache: Array.isArray(activeThreadObj.history) ? activeThreadObj.history : [],
+    lastSyncedJobId: activeThreadObj.lastSyncedJobId || '',
     activeJobId: localStorage.getItem('ag_active_job') || '',
     lastModifiedList: [],
     lastLiveSteps: [],
@@ -1145,24 +1671,475 @@
     isDispatching: false,
     pollTimer: null,
     pollAbort: null,
-    lastErrorText: ''
+    lastErrorText: '',
+    termCwd: '/content/workspace',
+    termEntries: [],
+    termRunning: false
   };
 
   if (urlParamServer) safeStorageSet('ag_server_url', urlParamServer);
   safeStorageSet('ag_pinned_sid', STATE.sessionId);
-  DOM.serverUrlInp.value = STATE.serverUrl;
-  DOM.sessionIdInp.value = STATE.sessionId;
-  applyApkSafePad();
 
-  function updateSessionBadge() {
-    DOM.pinSessionInfo.innerHTML = `🔒 <b>${escHtml(STATE.sessionId)}</b>`;
+  function saveThreads() {
+    const idx = STATE.threads.findIndex((t) => t.id === STATE.sessionId);
+    const firstUser = STATE.historyCache.find((m) => m.role === 'user');
+    if (idx >= 0) {
+      const cur = STATE.threads[idx];
+      if ((!cur.customTitle) && firstUser) cur.title = makeThreadTitle(firstUser.content);
+      cur.history = STATE.historyCache;
+      cur.memoryBackup = STATE.memoryBackup;
+      cur.lastSyncedJobId = STATE.lastSyncedJobId;
+      cur.updatedAt = cur.updatedAt || Date.now();
+    }
+    STATE.threads.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    safeStorageSet('ag_threads_v1', JSON.stringify(STATE.threads));
+    safeStorageSet('ag_pinned_sid', STATE.sessionId);
+    renderStoryList();
+    updateHeaderTitle();
   }
-  updateSessionBadge();
 
+  function updateHeaderTitle() {
+    const cur = STATE.threads.find((t) => t.id === STATE.sessionId);
+    DOM.activeChatTitle.textContent = (cur && cur.title && cur.title !== 'Chat Baru') ? cur.title : 'Antigravity 4';
+    DOM.sessionIdInp.value = STATE.sessionId;
+    DOM.sbServerLabel.textContent = STATE.serverUrl ? STATE.serverUrl.replace(/^https?:\/\//, '') : 'Server: Belum diatur';
+  }
+
+  function renderStoryList() {
+    DOM.storyCountLbl.textContent = String(STATE.threads.length);
+    if (!STATE.threads.length) {
+      DOM.storyList.innerHTML = `<div style="padding:14px;font-size:12px;color:var(--muted);text-align:center;">Belum ada riwayat chat.</div>`;
+      return;
+    }
+    DOM.storyList.innerHTML = STATE.threads.map((t) => {
+      const isAct = t.id === STATE.sessionId;
+      const cnt = (t.history || []).length;
+      const encId = encodeURIComponent(t.id);
+      return `
+        <div class="story-item ${isAct ? 'active' : ''}" onclick="switchChatThread(decodeURIComponent('${encId}'))">
+          <div class="story-meta">
+            <div class="story-title">${escHtml(t.title || 'Chat Baru')}</div>
+            <div class="story-sub">${cnt} pesan • ${fmtShortDate(t.updatedAt)}</div>
+          </div>
+          <div class="story-acts" onclick="event.stopPropagation()">
+            <button class="story-act" title="Ganti judul" onclick="renameChatThread(decodeURIComponent('${encId}'))">✎</button>
+            <button class="story-act" title="Hapus chat" onclick="deleteChatThread(decodeURIComponent('${encId}'))">🗑</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function switchChatThread(sid) {
+    const target = STATE.threads.find((t) => t.id === sid);
+    if (!target) return;
+    saveThreads();
+    STATE.sessionId = target.id;
+    STATE.historyCache = Array.isArray(target.history) ? target.history : [];
+    STATE.memoryBackup = target.memoryBackup || '';
+    STATE.lastSyncedJobId = target.lastSyncedJobId || '';
+    STATE.lastModifiedList = [];
+    FILE_SUMMARIES.clear();
+    FILE_DIFF_CACHE.clear();
+    updateChangesBadge();
+    safeStorageSet('ag_pinned_sid', STATE.sessionId);
+    closeSidebar();
+    resetAndRenderChat(STATE.historyCache);
+    updateHeaderTitle();
+    renderStoryList();
+    pollServer(true);
+  }
+
+  function createNewChatThread(closeAfter = true) {
+    // Jika chat aktif sekarang masih kosong, langsung pakai saja
+    const cur = STATE.threads.find((t) => t.id === STATE.sessionId);
+    if (cur && (!cur.history || !cur.history.length)) {
+      if (closeAfter) closeSidebar();
+      DOM.promptBox.focus();
+      return;
+    }
+    const newId = 'chat-' + Math.random().toString(36).slice(2, 9);
+    const newThread = {
+      id: newId,
+      title: 'Chat Baru',
+      updatedAt: Date.now(),
+      history: [],
+      memoryBackup: '',
+      lastSyncedJobId: ''
+    };
+    STATE.threads.unshift(newThread);
+    STATE.sessionId = newId;
+    STATE.historyCache = [];
+    STATE.memoryBackup = '';
+    STATE.lastSyncedJobId = '';
+    STATE.lastModifiedList = [];
+    FILE_SUMMARIES.clear();
+    FILE_DIFF_CACHE.clear();
+    updateChangesBadge();
+    saveThreads();
+    resetAndRenderChat([]);
+    if (closeAfter) closeSidebar();
+    showToast('✏️ Chat baru dimulai');
+    pollServer(true);
+  }
+
+  function renameChatThread(sid) {
+    const t = STATE.threads.find((x) => x.id === sid);
+    if (!t) return;
+    const next = prompt('Ganti judul chat:', t.title || 'Chat Baru');
+    if (next && next.trim()) {
+      t.title = next.trim();
+      t.customTitle = true;
+      saveThreads();
+    }
+  }
+
+  async function deleteChatThread(sid) {
+    if (!confirm('Hapus riwayat chat ini?')) return;
+    STATE.threads = STATE.threads.filter((x) => x.id !== sid);
+    if (STATE.serverUrl) {
+      fetchWithTimeout(`${STATE.serverUrl}/api/delete_session`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ session_id: sid, prompt: '' })
+      }, 6000).catch(() => {});
+    }
+    if (!STATE.threads.length) {
+      const fresh = { id: 'chat-' + Math.random().toString(36).slice(2, 9), title: 'Chat Baru', updatedAt: Date.now(), history: [], memoryBackup: '', lastSyncedJobId: '' };
+      STATE.threads.push(fresh);
+    }
+    if (STATE.sessionId === sid) {
+      const next = STATE.threads[0];
+      STATE.sessionId = next.id;
+      STATE.historyCache = next.history || [];
+      STATE.memoryBackup = next.memoryBackup || '';
+      resetAndRenderChat(STATE.historyCache);
+    }
+    saveThreads();
+    showToast('🗑️ Chat dihapus');
+  }
+
+  async function syncServerSessionList() {
+    if (!STATE.serverUrl) return;
+    try {
+      const data = await fetchJsonSafe(`${STATE.serverUrl}/api/sessions`, {}, 8000);
+      if (!data || !Array.isArray(data.sessions)) return;
+      let added = false;
+      for (const s of data.sessions) {
+        if (!s.id || STATE.threads.some((t) => t.id === s.id)) continue;
+        if ((s.msg_count || 0) === 0) continue;
+        STATE.threads.push({
+          id: s.id,
+          title: makeThreadTitle(s.title || s.id),
+          updatedAt: (s.updated_at || 0) * 1000 || Date.now() - 60000,
+          history: [],
+          memoryBackup: '',
+          lastSyncedJobId: ''
+        });
+        added = true;
+      }
+      if (added) saveThreads();
+    } catch (_) {}
+  }
+
+  function openSidebar() {
+    renderStoryList();
+    DOM.sidebar.classList.add('open');
+    DOM.sidebarBackdrop.classList.add('open');
+    syncServerSessionList();
+  }
+  function closeSidebar() {
+    DOM.sidebar.classList.remove('open');
+    DOM.sidebarBackdrop.classList.remove('open');
+  }
+
+  // ========================
+  // QR CODE SCANNER (KAMERA LIVE + GALERI SCREENSHOT)
+  // ========================
+  let qrStream = null;
+  let qrScanLoop = null;
+
+  async function applyScannedQrText(rawText) {
+    const cleaned = cleanServerUrl(rawText);
+    if (!cleaned || !/^https?:\/\//i.test(cleaned)) {
+      DOM.qrStatus.textContent = '⚠️ QR terbaca tapi bukan URL server: ' + String(rawText).slice(0, 60);
+      return false;
+    }
+    if (navigator.vibrate) try { navigator.vibrate(80); } catch (_) {}
+    closeQrScanner();
+    DOM.serverUrlInp.value = cleaned;
+    STATE.serverUrl = cleaned;
+    safeStorageSet('ag_server_url', cleaned);
+    updateHeaderTitle();
+    showToast('📷 QR Colab terbaca! Menghubungkan...');
+    openModal('cfgModal');
+    const ok = await testServerConnection(true);
+    pollServer(true);
+    if (ok) showToast('✅ Tersambung otomatis via QR!');
+    return true;
+  }
+
+  async function openQrScanner() {
+    openModal('qrModal');
+    DOM.qrStatus.textContent = 'Meminta izin kamera...';
+    stopQrScanner();
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      DOM.qrStatus.textContent = '⚠️ Kamera tidak tersedia di WebView ini — gunakan tombol Scan dari Galeri/Screenshot di bawah.';
+      return;
+    }
+
+    try {
+      qrStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false
+      });
+      DOM.qrVideo.srcObject = qrStream;
+      await DOM.qrVideo.play();
+      DOM.qrStatus.textContent = '🔍 Arahkan kotak biru ke QR Code Colab...';
+
+      const detector = ('BarcodeDetector' in window) ? new BarcodeDetector({ formats: ['qr_code'] }) : null;
+      const ctx = DOM.qrCanvas.getContext('2d', { willReadFrequently: true });
+
+      qrScanLoop = setInterval(async () => {
+        if (!qrStream || DOM.qrVideo.readyState < 2) return;
+        try {
+          if (detector) {
+            const codes = await detector.detect(DOM.qrVideo);
+            if (codes && codes.length && codes[0].rawValue) {
+              clearInterval(qrScanLoop);
+              await applyScannedQrText(codes[0].rawValue);
+              return;
+            }
+          }
+          if (typeof jsQR === 'function') {
+            const w = DOM.qrVideo.videoWidth;
+            const h = DOM.qrVideo.videoHeight;
+            if (!w || !h) return;
+            DOM.qrCanvas.width = w;
+            DOM.qrCanvas.height = h;
+            ctx.drawImage(DOM.qrVideo, 0, 0, w, h);
+            const imgData = ctx.getImageData(0, 0, w, h);
+            const found = jsQR(imgData.data, w, h, { inversionAttempts: 'dontInvert' });
+            if (found && found.data) {
+              clearInterval(qrScanLoop);
+              await applyScannedQrText(found.data);
+            }
+          }
+        } catch (_) {}
+      }, 200);
+    } catch (err) {
+      DOM.qrStatus.textContent = '⚠️ Izin kamera ditolak/tidak didukung WebView. Gunakan tombol Scan dari Galeri/Screenshot di bawah.';
+    }
+  }
+
+  function stopQrScanner() {
+    if (qrScanLoop) { clearInterval(qrScanLoop); qrScanLoop = null; }
+    if (qrStream) {
+      qrStream.getTracks().forEach((t) => t.stop());
+      qrStream = null;
+    }
+    DOM.qrVideo.srcObject = null;
+  }
+
+  function closeQrScanner() {
+    stopQrScanner();
+    closeModal('qrModal');
+  }
+
+  // Fallback Scan QR dari file foto/screenshot (100% jalan walau kamera WebView diblokir)
+  $('qrImageInput').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    DOM.qrStatus.textContent = '🔍 Membaca QR dari gambar...';
+    try {
+      const imgUrl = URL.createObjectURL(file);
+      const img = new Image();
+      await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = imgUrl; });
+      URL.revokeObjectURL(imgUrl);
+
+      let decoded = '';
+      if ('BarcodeDetector' in window) {
+        try {
+          const det = new BarcodeDetector({ formats: ['qr_code'] });
+          const res = await det.detect(img);
+          if (res && res.length) decoded = res[0].rawValue;
+        } catch (_) {}
+      }
+      if (!decoded && typeof jsQR === 'function') {
+        const scale = Math.min(1, 1200 / Math.max(img.width, img.height));
+        const w = Math.round(img.width * scale);
+        const h = Math.round(img.height * scale);
+        DOM.qrCanvas.width = w;
+        DOM.qrCanvas.height = h;
+        const ctx = DOM.qrCanvas.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0, w, h);
+        const idata = ctx.getImageData(0, 0, w, h);
+        const found = jsQR(idata.data, w, h);
+        if (found && found.data) decoded = found.data;
+      }
+
+      if (decoded) await applyScannedQrText(decoded);
+      else DOM.qrStatus.textContent = '❌ QR Code tidak ditemukan di gambar tersebut.';
+    } catch (_) {
+      DOM.qrStatus.textContent = '❌ Gagal memproses gambar QR.';
+    }
+  });
+
+  // ========================
+  // TERMINAL COLAB TERPISAH (PASTE + RUN + COPY LOG)
+  // ========================
+  function renderTerminal() {
+    DOM.termCwdLbl.textContent = STATE.termCwd;
+    if (!STATE.termEntries.length) {
+      DOM.termOutput.innerHTML = `<div style="color:#64748b;font-size:12px;line-height:1.6;">💻 <b>Terminal Colab Siap</b><br/>Tempel perintah bash atau skrip di kotak bawah lalu tekan <b>▶ Jalankan</b>.<br/>• Gunakan tombol <b>📋 Paste</b> untuk menempel cepat.<br/>• Gunakan tombol <b>📋 Copy Log</b> untuk menyalin seluruh hasil terminal.</div>`;
+      return;
+    }
+    DOM.termOutput.innerHTML = STATE.termEntries.map((item, idx) => `
+      <div class="term-entry">
+        <div class="term-cmd-line">$ ${escHtml(item.cmd)}</div>
+        ${item.stdout ? `<div class="term-stdout">${escHtml(item.stdout)}</div>` : ''}
+        ${item.stderr ? `<div class="term-stderr">${escHtml(item.stderr)}</div>` : ''}
+        <div class="term-meta">
+          <span class="${item.returncode === 0 ? 'term-exit-ok' : 'term-exit-err'}">exit=${item.returncode} • ${item.duration || ''} • ${item.time}</span>
+          <button class="mini-btn" onclick="copySingleTermEntry(${idx})">📋 Salin</button>
+        </div>
+      </div>
+    `).join('');
+    DOM.termOutput.scrollTop = DOM.termOutput.scrollHeight;
+  }
+
+  function openTerminalModal() {
+    renderTerminal();
+    openModal('termModal');
+    setTimeout(() => DOM.termInput.focus(), 120);
+  }
+
+  function clearTerminalLog() {
+    STATE.termEntries = [];
+    renderTerminal();
+    showToast('🧹 Log terminal dibersihkan');
+  }
+
+  function copySingleTermEntry(idx) {
+    const it = STATE.termEntries[idx];
+    if (!it) return;
+    const txt = `$ ${it.cmd}\n${it.stdout || ''}${it.stderr ? '\n' + it.stderr : ''}`.trim();
+    copyText(txt, 'Output perintah disalin!');
+  }
+
+  function copyTerminalLog() {
+    if (!STATE.termEntries.length) { showToast('Log terminal masih kosong.'); return; }
+    const full = STATE.termEntries.map((it) =>
+      `$ ${it.cmd}\n${it.stdout || ''}${it.stderr ? '\n[STDERR]\n' + it.stderr : ''}\n(exit=${it.returncode}, ${it.time})`
+    ).join('\n\n----------------------------------------\n\n');
+    copyText(full, 'Seluruh log terminal disalin!');
+  }
+
+  async function pasteToTerminal() {
+    try {
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        const clip = await navigator.clipboard.readText();
+        if (clip) {
+          const cur = DOM.termInput.value;
+          DOM.termInput.value = cur ? (cur + '\n' + clip) : clip;
+          DOM.termInput.style.height = 'auto';
+          DOM.termInput.style.height = Math.min(DOM.termInput.scrollHeight, 120) + 'px';
+          DOM.termInput.focus();
+          showToast('📋 Ditempel ke terminal!');
+          return;
+        }
+      }
+      throw new Error('Clipboard dibatasi');
+    } catch (_) {
+      DOM.termInput.focus();
+      showToast('ℹ️ Tekan tahan di kotak input lalu pilih Tempel (Paste)', 3000);
+    }
+  }
+
+  function runQuickCmd(cmd) {
+    DOM.termInput.value = cmd;
+    runTerminalCommand();
+  }
+
+  async function runTerminalCommand() {
+    if (STATE.termRunning) return;
+    const cmd = DOM.termInput.value.trim();
+    if (!cmd) return;
+    if (!STATE.serverUrl) {
+      closeModal('termModal');
+      openModal('cfgModal');
+      showToast('⚠️ Hubungkan Server Colab dulu');
+      return;
+    }
+
+    STATE.termRunning = true;
+    DOM.termRunBtn.disabled = true;
+    DOM.termRunBtn.textContent = '⏳ Menjalankan...';
+    const t0 = performance.now();
+
+    try {
+      const data = await fetchJsonSafe(`${STATE.serverUrl}/api/terminal_exec`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cmd, cwd: STATE.termCwd, timeout: 120 })
+      }, 130000);
+
+      const dt = ((performance.now() - t0) / 1000).toFixed(2) + 's';
+      if (data.cwd) STATE.termCwd = data.cwd;
+      STATE.termEntries.push({
+        cmd,
+        stdout: data.stdout || '',
+        stderr: data.stderr || '',
+        returncode: typeof data.returncode === 'number' ? data.returncode : 0,
+        duration: dt,
+        time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      });
+      DOM.termInput.value = '';
+      DOM.termInput.style.height = 'auto';
+      renderTerminal();
+    } catch (err) {
+      const msg = describeFetchError(err);
+      const hint = /404/.test(msg)
+        ? 'Endpoint /api/terminal_exec belum ada di Colab. Jalankan skrip Colab V6 agar Terminal aktif.'
+        : msg;
+      STATE.termEntries.push({
+        cmd,
+        stdout: '',
+        stderr: '❌ ' + hint,
+        returncode: -1,
+        duration: '',
+        time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      });
+      renderTerminal();
+    } finally {
+      STATE.termRunning = false;
+      DOM.termRunBtn.disabled = false;
+      DOM.termRunBtn.textContent = '▶ Jalankan';
+    }
+  }
+
+  DOM.termInput.addEventListener('input', () => {
+    DOM.termInput.style.height = 'auto';
+    DOM.termInput.style.height = Math.min(DOM.termInput.scrollHeight, 120) + 'px';
+  });
+  DOM.termInput.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      runTerminalCommand();
+    }
+  });
+
+  // ========================
+  // MODALS, WAKE LOCK, & KONEKSI SERVER
+  // ========================
   function openModal(id) {
     $(id).classList.add('open');
-    if (id === 'cfgModal' && STATE.lastErrorText) {
-      showDiag('err', `Status terakhir: ${STATE.lastErrorText}`);
+    if (id === 'cfgModal') {
+      DOM.serverUrlInp.value = STATE.serverUrl;
+      DOM.sessionIdInp.value = STATE.sessionId;
+      if (STATE.lastErrorText) showDiag('err', `Status terakhir: ${STATE.lastErrorText}`);
     }
   }
   function closeModal(id) { $(id).classList.remove('open'); }
@@ -1183,12 +2160,9 @@
   }
 
   function fmtSec(sec) {
-    const m = String(Math.floor(sec / 60)).padStart(2, '0');
-    const s = String(sec % 60).padStart(2, '0');
-    return `${m}:${s}`;
+    return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
   }
 
-  // Timer detik mulus untuk tugas background
   setInterval(() => {
     if (STATE.serverStatus === 'RUNNING') {
       STATE.elapsedSec++;
@@ -1196,9 +2170,6 @@
     }
   }, 1000);
 
-  // ========================
-  // WAKE LOCK (Layar Tetap Nyala)
-  // ========================
   function updateWakeUI(active) {
     DOM.wakeBtn.classList.toggle('wake-on', active);
     DOM.wakeBtn.textContent = active ? '🔆' : '☀️';
@@ -1245,16 +2216,10 @@
     }
   }
 
-  // ========================
-  // KONEKSI & PENGATURAN SERVER
-  // ========================
   async function testServerConnection(closeOnSuccess = false) {
     const cleaned = cleanServerUrl(DOM.serverUrlInp.value);
     DOM.serverUrlInp.value = cleaned;
-    if (!cleaned) {
-      showDiag('err', '⚠️ Masukkan URL Tunnel Colab terlebih dahulu.');
-      return false;
-    }
+    if (!cleaned) { showDiag('err', '⚠️ Masukkan URL Tunnel Colab atau tekan tombol 📷 QR.'); return false; }
 
     showDiag('', `⏳ Menguji koneksi ke ${cleaned}/health ...`);
     try {
@@ -1265,61 +2230,49 @@
         'ok',
         `✅ TERHUBUNG KE COLAB!\n` +
         `• URL  : ${cleaned}\n` +
-        `• API  : ✅ Background Server Aktif\n` +
+        `• API  : ✅ Background + Terminal Siap\n` +
         `• GPU  : ${data.gpu_ready ? '✅ 100% VRAM Siap' : '⚠️ Belum aktif'}\n` +
-        `• Sesi : ${data.has_session_file ? '✅ Terpasang' : '⚠️ Belum Upload'}\n` +
-        `• VRAM : ${data.vram || '-'}`
+        `• VPN  : ${data.vpn || '-'}\n` +
+        `• Sesi : ${data.has_session_file ? '✅ Terpasang' : '⚠️ Belum Upload'}`
       );
       if (closeOnSuccess) setTimeout(() => closeModal('cfgModal'), 650);
       return true;
     } catch (err) {
       const reason = describeFetchError(err);
       STATE.lastErrorText = reason;
-      showDiag(
-        'err',
-        `❌ GAGAL TERHUBUNG KE ${cleaned}\nPenyebab: ${reason}\n\n` +
-        `Tips: Pastikan URL persis dari QR Colab. Jika berhasil di Chrome tapi gagal di WebView APK, buka link GitHub Pages ini langsung di Chrome Android.`
-      );
+      showDiag('err', `❌ GAGAL TERHUBUNG KE ${cleaned}\nPenyebab: ${reason}`);
       return false;
     }
   }
 
   async function saveServerConfig() {
     const cleaned = cleanServerUrl(DOM.serverUrlInp.value);
+    const nextSid = DOM.sessionIdInp.value.trim() || STATE.sessionId;
     DOM.serverUrlInp.value = cleaned;
     STATE.serverUrl = cleaned;
-    STATE.sessionId = DOM.sessionIdInp.value.trim() || STATE.sessionId;
     safeStorageSet('ag_server_url', STATE.serverUrl);
-    safeStorageSet('ag_pinned_sid', STATE.sessionId);
-    updateSessionBadge();
+
+    if (nextSid !== STATE.sessionId) {
+      let existing = STATE.threads.find((t) => t.id === nextSid);
+      if (!existing) {
+        existing = { id: nextSid, title: nextSid, updatedAt: Date.now(), history: [], memoryBackup: '', lastSyncedJobId: '' };
+        STATE.threads.unshift(existing);
+      }
+      STATE.sessionId = nextSid;
+      STATE.historyCache = existing.history || [];
+      STATE.memoryBackup = existing.memoryBackup || '';
+      resetAndRenderChat(STATE.historyCache);
+    }
+    saveThreads();
 
     if (!STATE.serverUrl) { showDiag('err', '⚠️ URL Server masih kosong.'); return; }
     showToast('🔎 Menyimpan & menyambung...');
     const ok = await testServerConnection(true);
     pollServer(true);
-    if (ok) showToast('✅ Terhubung ke Server Colab!');
-  }
-
-  function createNewPinnedProject() {
-    if (!confirm('Mulai sesi proyek baru?')) return;
-    STATE.sessionId = 'proj-' + Math.random().toString(36).slice(2, 9);
-    STATE.memoryBackup = '';
-    STATE.historyCache = [];
-    STATE.lastSyncedJobId = '';
-    STATE.activeJobId = '';
-    FILE_SUMMARIES.clear();
-    FILE_DIFF_CACHE.clear();
-    updateChangesBadge();
-    safeStorageSet('ag_pinned_sid', STATE.sessionId);
-    safeStorageSet('ag_memory_backup', '');
-    safeStorageSet('ag_history_cache', '[]');
-    safeStorageSet('ag_last_synced_job', '');
-    safeStorageSet('ag_active_job', '');
-    DOM.sessionIdInp.value = STATE.sessionId;
-    updateSessionBadge();
-    resetAndRenderChat(STATE.historyCache);
-    closeModal('cfgModal');
-    showToast('🆕 Sesi proyek baru dibuat');
+    if (ok) {
+      showToast('✅ Terhubung ke Server Colab!');
+      syncServerSessionList();
+    }
   }
 
   DOM.promptBox.addEventListener('input', () => {
@@ -1357,13 +2310,12 @@
   }
 
   // ========================
-  // UPLOAD FILE & FOLDER + MEMORI FOLDER HP (INDEXEDDB)
+  // UPLOAD FILE & FOLDER + FOLDER HP
   // ========================
   async function uploadFileInBinaryChunks(file, customRelPath, onProgress) {
     if (!STATE.serverUrl) { openModal('cfgModal'); return false; }
     const totalChunks = Math.max(1, Math.ceil(file.size / CHUNK_SIZE));
     const relPath = (customRelPath || file.webkitRelativePath || file.name).replace(/^\/+/, '');
-
     for (let idx = 0; idx < totalChunks; idx++) {
       const blobSlice = file.slice(idx * CHUNK_SIZE, Math.min(file.size, (idx + 1) * CHUNK_SIZE));
       let uploaded = false;
@@ -1391,13 +2343,11 @@
   async function uploadEntriesBatch(entries) {
     if (!entries.length) { showToast('⚠️ Folder kosong atau semua file diabaikan.'); return; }
     if (!STATE.serverUrl) { openModal('cfgModal'); return; }
-
     DOM.uploadWrap.classList.add('show');
     let doneCount = 0;
     const totalFiles = entries.length;
     const smallItems = entries.filter((x) => x.file.size <= CHUNK_SIZE);
     const bigItems = entries.filter((x) => x.file.size > CHUNK_SIZE);
-
     try {
       let cursor = 0;
       const runWorker = async () => {
@@ -1492,7 +2442,7 @@
     DOM.menuFolderBtn.classList.toggle('active', granted);
     DOM.menuFolderDesc.textContent = granted
       ? `Terhubung ke "${STATE.phoneDirName}" — file langsung diubah otomatis.`
-      : `Folder "${STATE.phoneDirName}" diingat — tap untuk mengaktifkan kembali izin tulis.`;
+      : `Folder "${STATE.phoneDirName}" diingat — tap untuk mengaktifkan izin tulis.`;
   }
 
   async function bindOrRestorePhoneFolder(forceNewPicker = false) {
@@ -1525,14 +2475,14 @@
       const entries = await scanDirectoryHandle(handle);
       if (!entries.length) { showToast(`✅ Folder "${STATE.phoneDirName}" siap dipakai.`); return; }
       if (STATE.serverUrl) await uploadEntriesBatch(entries);
-      else { showToast(`✅ ${entries.length} file dipindai. Isi URL Colab dulu.`); openModal('cfgModal'); }
+      else { showToast(`✅ ${entries.length} file dipindai. Hubungkan Server Colab dulu.`); openModal('cfgModal'); }
     } catch (e) {
       if (e && e.name !== 'AbortError') showToast('⚠️ Gagal membuka folder: ' + (e.message || e));
     }
   }
 
   // ========================
-  // SINKRONISASI FILE + SERVER DIFF
+  // SINKRONISASI FILE + DIFF VIEWER
   // ========================
   function updateChangesBadge() {
     const cnt = FILE_SUMMARIES.size;
@@ -1547,8 +2497,7 @@
       if (!item || !item.path) continue;
       const prev = FILE_SUMMARIES.get(item.path);
       FILE_SUMMARIES.set(item.path, {
-        ...(prev || {}),
-        ...item,
+        ...(prev || {}), ...item,
         wroteDirect: prev ? prev.wroteDirect : false,
         writeStatus: prev ? prev.writeStatus : 'Siap di Colab'
       });
@@ -1566,7 +2515,7 @@
 
     isSyncingFiles = true;
     STATE.lastSyncedJobId = syncKey;
-    safeStorageSet('ag_last_synced_job', syncKey);
+    saveThreads();
 
     let writtenDirectCount = 0;
     let downloadedCount = 0;
@@ -1651,7 +2600,6 @@
     const info = FILE_SUMMARIES.get(path);
     const safeP = escHtml(path);
     const encP = encodeURIComponent(path);
-
     let statsHtml = `<span class="stat-tag">Siap di Colab</span>`;
     if (info) {
       const diffStats = info.is_new
@@ -1663,7 +2611,6 @@
                 : `<span class="stat-tag">${((info.size || 0) / 1024).toFixed(1)} KB</span>`));
       statsHtml = `${diffStats} <span class="stat-tag ${info.wroteDirect ? 'written' : ''}">• ${escHtml(info.writeStatus || 'Siap di Colab')}</span>`;
     }
-
     return `
       <div class="change-item">
         <div class="change-meta">
@@ -1689,7 +2636,7 @@
     const box = $('changesDrawerList');
     const paths = Array.from(FILE_SUMMARIES.keys());
     if (!paths.length) {
-      box.innerHTML = `<div style="font-size:12.5px;color:var(--muted);padding:12px 0;text-align:center;">Belum ada file yang diubah oleh Gemini pada sesi ini.</div>`;
+      box.innerHTML = `<div style="font-size:12.5px;color:var(--muted);padding:12px 0;text-align:center;">Belum ada file yang diubah oleh Gemini pada chat ini.</div>`;
       return;
     }
     box.innerHTML = `<div class="changes-card">${paths.map(buildChangeRowHtml).join('')}</div>`;
@@ -1712,13 +2659,9 @@
       try {
         const res = await fetchJsonSafe(
           `${STATE.serverUrl}/api/file_diff?session_id=${encodeURIComponent(STATE.sessionId)}&path=${encodeURIComponent(relPath)}`,
-          {},
-          20000
+          {}, 20000
         );
-        if (res && res.ok) {
-          diffData = res;
-          FILE_DIFF_CACHE.set(relPath, diffData);
-        }
+        if (res && res.ok) { diffData = res; FILE_DIFF_CACHE.set(relPath, diffData); }
       } catch (_) {}
     }
 
@@ -1741,7 +2684,6 @@
       $('diffContent').innerHTML = `<div class="diff-line ctx">Isi file sama persis dengan versi sebelumnya.</div>`;
       return;
     }
-
     $('diffContent').innerHTML = ops.map((op) => {
       const p = op.type === 'add' ? '+ ' : op.type === 'del' ? '- ' : op.type === 'ctx' ? '  ' : '';
       return `<div class="diff-line ${op.type}">${escHtml(p + op.text)}</div>`;
@@ -1759,12 +2701,10 @@
     const patch = d.ops.map((op) => (op.type === 'add' ? '+ ' : op.type === 'del' ? '- ' : op.type === 'ctx' ? '  ' : '') + op.text).join('\n');
     copyText(patch, 'Diff disalin!');
   }
-  function downloadCurrentDiffFile() {
-    if (activeDiffPath) downloadFileFromServer(activeDiffPath);
-  }
+  function downloadCurrentDiffFile() { if (activeDiffPath) downloadFileFromServer(activeDiffPath); }
 
   // ========================
-  // KIRIM PERINTAH (BACKGROUND COLAB)
+  // KIRIM PERINTAH & MEMORI
   // ========================
   async function dispatchAutonomousGoal() {
     if (STATE.isDispatching) return;
@@ -1782,6 +2722,9 @@
       content: prompt,
       time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
     });
+    const cur = STATE.threads.find((t) => t.id === STATE.sessionId);
+    if (cur) cur.updatedAt = Date.now();
+    saveThreads();
     syncChatDOM(STATE.historyCache, true);
 
     try {
@@ -1806,6 +2749,7 @@
       pollServer(true);
     } catch (err) {
       STATE.historyCache.pop();
+      saveThreads();
       resetAndRenderChat(STATE.historyCache);
       DOM.promptBox.value = prompt;
       showToast('⚠️ Gagal mengirim: ' + describeFetchError(err), 3400);
@@ -1825,7 +2769,7 @@
         body: JSON.stringify({ session_id: STATE.sessionId, prompt: '' })
       }, 30000);
       STATE.memoryBackup = data.memory || STATE.memoryBackup;
-      safeStorageSet('ag_memory_backup', STATE.memoryBackup);
+      saveThreads();
       $('memBody').textContent = STATE.memoryBackup || 'Belum ada ringkasan memori.';
       openModal('memModal');
     } catch (err) {
@@ -1874,7 +2818,6 @@
     const isUser = m.role === 'user';
     const wrap = document.createElement('div');
     wrap.className = `msg-wrap ${isUser ? 'user' : 'assistant'}`;
-
     const bubble = document.createElement('div');
     bubble.className = 'msg-bubble';
 
@@ -1884,7 +2827,6 @@
       const head = document.createElement('div');
       head.className = 'asst-head';
       head.innerHTML = `<span class="asst-avatar">⚡</span><span>Gemini 4 Neon High</span>`;
-
       const body = document.createElement('div');
       body.className = 'msg-body';
       body.innerHTML = parseMarkdownSafe(m.content || '');
@@ -1892,7 +2834,6 @@
       bubble.append(head, body);
 
       if (Array.isArray(m.file_summaries)) mergeServerSummaries(m.file_summaries);
-
       if (Array.isArray(m.modified_files) && m.modified_files.length) {
         const card = document.createElement('div');
         card.className = 'changes-card';
@@ -1950,15 +2891,15 @@
             <div class="welcome-logo">⚡</div>
             <div style="font-size:16px;font-weight:700;">Antigravity — Gemini 4 Neon High</div>
             <div class="welcome-steps">
-              1. Pasang <b>URL Colab</b> lalu tekan <b>🔎 Tes Koneksi</b>.<br/>
-              2. Unggah <b>gemini_session.json</b> &amp; pilih <b>Folder HP</b>.<br/>
-              3. Semua tugas berjalan di <b>background Colab</b> — aman di-close atau refresh, hasilnya otomatis lanjut saat dibuka kembali.
+              1. Scan <b>QR Colab</b> langsung lewat tombol <b>📷</b> di atas atau sidebar kiri (<b>☰</b>).<br/>
+              2. Buka <b>💻 Terminal Colab</b> dari sidebar kiri kapan saja untuk tempel &amp; jalankan perintah bash.<br/>
+              3. Semua <b>Story Chat</b> tersimpan rapi &amp; tugas tetap berjalan di <b>background Colab</b> walau APK ditutup.
             </div>
             <div class="quick-grid">
+              <button class="quick-btn" onclick="openQrScanner()">📷 Scan QR Colab</button>
+              <button class="quick-btn" onclick="openTerminalModal()">💻 Terminal Colab</button>
               <button class="quick-btn" onclick="bindOrRestorePhoneFolder()">📱 Pilih Folder HP</button>
               <button class="quick-btn" onclick="$('sessionFileInput').click()">🔑 Upload Sesi</button>
-              <button class="quick-btn" onclick="toggleWakeLock()">☀️ Layar Nyala</button>
-              <button class="quick-btn" onclick="openModal('cfgModal')">⚙️ Atur Server</button>
             </div>
           </div>
         `;
@@ -2019,8 +2960,8 @@
 
     if (!STATE.serverUrl) {
       DOM.connDot.className = 'dot';
-      DOM.connTxt.textContent = 'Atur URL';
-      DOM.brainStatus.textContent = 'Tap kiri atas untuk isi URL Colab';
+      DOM.connTxt.textContent = 'Scan QR';
+      DOM.brainStatus.textContent = 'Tap 📷 atau ⚙️ untuk sambung Colab';
       DOM.brainStatus.className = 'title-sub warn';
       return;
     }
@@ -2029,14 +2970,14 @@
     const ctrl = new AbortController();
     STATE.pollAbort = ctrl;
     STATE.isPolling = true;
+    const polledSid = STATE.sessionId;
 
     try {
       const data = await fetchJsonSafe(
-        `${STATE.serverUrl}/api/poll?session_id=${encodeURIComponent(STATE.sessionId)}`,
-        {},
-        10000,
-        ctrl
+        `${STATE.serverUrl}/api/poll?session_id=${encodeURIComponent(polledSid)}`,
+        {}, 10000, ctrl
       );
+      if (polledSid !== STATE.sessionId) return;
 
       STATE.lastErrorText = '';
       const prevStatus = STATE.serverStatus;
@@ -2055,13 +2996,12 @@
         }
         if (!resumedNotified && prevStatus !== 'RUNNING' && data.elapsed_sec > 3) {
           resumedNotified = true;
-          showToast('🔄 Menyambung ke tugas background yang sedang berjalan!');
+          showToast('🔄 Menyambung ke tugas background yang berjalan!');
         }
       } else {
         resumedNotified = false;
         DOM.connDot.className = 'dot online';
         DOM.connTxt.textContent = 'Online';
-        // Deteksi tugas yang selesai saat APK sempat ditutup/di-refresh
         if (STATE.activeJobId && data.last_completed_job_id === STATE.activeJobId) {
           STATE.activeJobId = '';
           safeStorageSet('ag_active_job', '');
@@ -2085,14 +3025,12 @@
 
       if (data.compacted_memory && data.compacted_memory !== STATE.memoryBackup) {
         STATE.memoryBackup = data.compacted_memory;
-        safeStorageSet('ag_memory_backup', STATE.memoryBackup);
+        saveThreads();
       }
-
       if (Array.isArray(data.file_summaries) && data.file_summaries.length) {
         mergeServerSummaries(data.file_summaries);
       }
 
-      // Update Live Tracker saat tugas berjalan di background
       if (STATE.serverStatus === 'RUNNING') {
         DOM.loopTracker.classList.add('show');
         const steps = data.live_steps || [];
@@ -2109,7 +3047,7 @@
             DOM.trackerBody.scrollTop = DOM.trackerBody.scrollHeight;
           }
         } else {
-          DOM.trackerSummary.textContent = 'Tugas background aktif di Colab (aman di-close/refresh)...';
+          DOM.trackerSummary.textContent = 'Tugas background aktif di Colab...';
         }
       } else if (lastStepsSig !== '' || DOM.loopTracker.classList.contains('show')) {
         lastStepsSig = '';
@@ -2121,7 +3059,9 @@
         const curSig = STATE.historyCache.map((m) => `${m.role}:${(m.content || '').length}:${m.time || ''}`).join('|');
         if (srvSig !== curSig) {
           STATE.historyCache = data.history;
-          safeStorageSet('ag_history_cache', JSON.stringify(STATE.historyCache));
+          const cur = STATE.threads.find((t) => t.id === STATE.sessionId);
+          if (cur) cur.updatedAt = Date.now();
+          saveThreads();
           syncChatDOM(STATE.historyCache);
         }
       }
@@ -2157,10 +3097,12 @@
 
   window.addEventListener('DOMContentLoaded', async () => {
     syncViewportHeight();
+    applyApkSafePad();
+    updateHeaderTitle();
+    renderStoryList();
     syncChatDOM(STATE.historyCache, true);
     if (STATE.wakeWanted) acquireWakeLock(true);
 
-    // Pulihkan referensi Folder HP dari IndexedDB (jika sebelumnya pernah dipilih)
     const savedDir = await IDB_STORE.loadDir();
     if (savedDir) {
       STATE.phoneDirHandle = savedDir;
@@ -2170,6 +3112,7 @@
     }
 
     pollServer(true);
+    syncServerSessionList();
   });
 </script>
 </body>
