@@ -98,6 +98,7 @@
     }
     .title-sub.ok { color: var(--accent); }
     .title-sub.warn { color: var(--amber); }
+    .title-sub.err { color: #f87171; }
 
     .top-actions {
       display: flex;
@@ -166,16 +167,11 @@
       flex-shrink: 0;
     }
     .sub-strip::-webkit-scrollbar { display: none; }
-    .chip-mini {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      cursor: pointer;
-    }
+    .chip-mini { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
     .chip-mini b { color: var(--text); font-weight: 600; }
     .chip-mini.active b { color: var(--green); }
 
-    /* Accordion Thinking / Live Tracker ala ChatGPT */
+    /* Accordion Thinking / Live Tracker */
     .tracker-wrap {
       display: none;
       margin: 10px 12px 0;
@@ -275,7 +271,7 @@
       cursor: pointer;
     }
 
-    /* Gelembung Pesan gaya ChatGPT Mobile */
+    /* Gelembung Pesan */
     .msg-wrap {
       display: flex;
       flex-direction: column;
@@ -324,7 +320,6 @@
       font-size: 11px; color: #fff; flex-shrink: 0;
     }
 
-    /* Markdown di dalam balasan Assistant */
     .msg-body p { margin-bottom: 10px; }
     .msg-body p:last-child { margin-bottom: 0; }
     .msg-body h1, .msg-body h2, .msg-body h3 { margin: 14px 0 6px; font-size: 15.5px; color: #fff; }
@@ -369,7 +364,6 @@
       font-weight: 600;
       cursor: pointer;
     }
-    .code-copy-btn:active { opacity: 0.7; }
     .code-box pre {
       margin: 0;
       padding: 11px;
@@ -381,13 +375,7 @@
       -webkit-user-select: text;
     }
 
-    /* Bar Aksi Bawah Pesan (Salin Chat) */
-    .msg-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-top: 2px;
-    }
+    .msg-actions { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
     .msg-act-btn {
       background: transparent;
       border: none;
@@ -404,7 +392,7 @@
     .msg-act-btn:active { background: var(--surface-2); color: var(--text); }
     .msg-time { font-size: 10.5px; color: #666; }
 
-    /* Kartu Perubahan File di Dalam Chat */
+    /* Kartu Perubahan File */
     .changes-card {
       margin-top: 10px;
       background: var(--surface);
@@ -459,7 +447,6 @@
     }
     .mini-btn.primary { border-color: var(--accent); color: var(--accent); }
 
-    /* Progress Upload */
     .upload-bar-wrap {
       display: none;
       padding: 8px 14px;
@@ -472,7 +459,6 @@
     .progress-track { height: 5px; background: var(--surface-3); border-radius: 99px; overflow: hidden; margin-top: 6px; }
     .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--green)); transition: width 0.15s linear; }
 
-    /* Alert Cepat jika gemini_session belum ada */
     .alert-strip {
       display: none;
       margin: 0 12px 6px;
@@ -489,7 +475,7 @@
     }
     .alert-strip.show { display: flex; }
 
-    /* Composer Mengambang gaya ChatGPT Mobile */
+    /* Composer Mengambang */
     .composer-wrap {
       padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
       background: var(--bg);
@@ -511,14 +497,12 @@
       background: var(--surface-3);
       color: var(--text);
       font-size: 20px;
-      font-weight: 500;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       flex-shrink: 0;
     }
-    .plus-btn:active { transform: scale(0.92); }
     textarea {
       flex: 1;
       background: transparent;
@@ -546,12 +530,10 @@
       justify-content: center;
       cursor: pointer;
       flex-shrink: 0;
-      transition: opacity 0.15s, transform 0.1s;
     }
-    .send-btn:active { transform: scale(0.92); }
     .send-btn:disabled { opacity: 0.35; cursor: not-allowed; }
 
-    /* Bottom Sheet & Modal */
+    /* Modal & Bottom Sheet */
     .modal-bg {
       display: none;
       position: fixed;
@@ -605,7 +587,6 @@
       cursor: pointer;
       font-family: inherit;
     }
-    .menu-item:active { background: var(--surface-3); }
     .menu-item.active { border-color: var(--green); }
     .menu-ico { font-size: 19px; width: 26px; text-align: center; flex-shrink: 0; }
     .menu-txt { flex: 1; min-width: 0; }
@@ -639,6 +620,24 @@
     .btn.primary { background: #ffffff; color: #0d0d0d; border-color: #ffffff; }
     .btn.danger { border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
 
+    /* Box Diagnostik Koneksi */
+    .diag-box {
+      display: none;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .diag-box.show { display: block; }
+    .diag-box.ok { border-color: rgba(16, 185, 129, 0.55); color: #6ee7b7; }
+    .diag-box.err { border-color: rgba(239, 68, 68, 0.55); color: #fca5a5; }
+
     /* Diff Viewer */
     .diff-box {
       background: #070709;
@@ -652,17 +651,12 @@
       user-select: text;
       -webkit-user-select: text;
     }
-    .diff-line {
-      padding: 1px 10px;
-      white-space: pre;
-      min-width: max-content;
-    }
+    .diff-line { padding: 1px 10px; white-space: pre; min-width: max-content; }
     .diff-line.add { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; }
     .diff-line.del { background: rgba(239, 68, 68, 0.16); color: #fca5a5; }
     .diff-line.ctx { color: #8c8c96; }
     .diff-line.sep { background: #141418; color: var(--accent); padding: 3px 10px; font-weight: 700; }
 
-    /* Toast Notifikasi */
     .toast {
       position: fixed;
       top: 62px;
@@ -693,7 +687,6 @@
 </head>
 <body>
 
-  <!-- Header Minimalis gaya ChatGPT Mobile -->
   <header class="topbar">
     <button class="conn-pill" onclick="openModal('cfgModal')" title="Pengaturan Server">
       <span id="connDot" class="dot"></span>
@@ -715,14 +708,12 @@
     </div>
   </header>
 
-  <!-- Strip Info Cepat -->
   <div class="sub-strip">
     <span id="folderChip" class="chip-mini" onclick="bindAndSyncPhoneFolder()">📂 Folder: <b>Belum dipilih</b></span>
     <span id="wakeChip" class="chip-mini" onclick="toggleWakeLock()">💡 Layar: <b>Normal</b></span>
     <span id="pinSessionInfo" class="chip-mini" onclick="openModal('cfgModal')">🔒 <b>-</b></span>
   </div>
 
-  <!-- Live Thinking / Execution Accordion -->
   <div id="loopTracker" class="tracker-wrap">
     <div class="tracker-head" onclick="toggleTrackerBody()">
       <div class="tracker-head-left">
@@ -734,16 +725,13 @@
     <div id="trackerBody" class="tracker-body"></div>
   </div>
 
-  <!-- Area Chat Utama -->
   <main id="chatArea" class="chat-area"></main>
 
-  <!-- Progress Bar Upload -->
   <div id="uploadWrap" class="upload-bar-wrap">
     <div id="uploadLabel">Mengunggah...</div>
     <div class="progress-track"><div id="uploadFill" class="progress-fill"></div></div>
   </div>
 
-  <!-- Banner Cepat jika gemini_session.json belum terpasang -->
   <div id="sessionAlert" class="alert-strip">
     <span>🔑 <b>gemini_session.json</b> belum terpasang di Colab</span>
     <label class="mini-btn primary" style="cursor:pointer;">
@@ -752,12 +740,10 @@
     </label>
   </div>
 
-  <!-- Input File Tersembunyi -->
   <input id="bigFileInput" type="file" multiple style="display:none" />
   <input id="folderInput" type="file" webkitdirectory directory multiple style="display:none" />
   <input id="sessionFileInput" type="file" accept=".json" style="display:none" />
 
-  <!-- Composer Mengambang gaya ChatGPT Mobile -->
   <footer class="composer-wrap">
     <div class="composer-pill">
       <button class="plus-btn" onclick="openModal('toolsSheet')" title="Menu File & Alat">+</button>
@@ -766,7 +752,6 @@
     </div>
   </footer>
 
-  <!-- Toast -->
   <div id="toast" class="toast"></div>
 
   <!-- Bottom Sheet Menu (+) -->
@@ -818,26 +803,30 @@
       <button class="menu-item" onclick="closeModal('toolsSheet'); openModal('cfgModal');">
         <span class="menu-ico">⚙️</span>
         <div class="menu-txt">
-          <div class="menu-title">Pengaturan Server Colab &amp; Sesi</div>
-          <div class="menu-desc">Ganti URL Cloudflare atau mulai sesi proyek baru.</div>
+          <div class="menu-title">Pengaturan Server Colab &amp; Tes Koneksi</div>
+          <div class="menu-desc">Ganti URL tunnel, cek status koneksi, atau mulai proyek baru.</div>
         </div>
       </button>
     </div>
   </div>
 
-  <!-- Modal Pengaturan Server -->
+  <!-- Modal Pengaturan Server + Diagnostik Koneksi -->
   <div id="cfgModal" class="modal-bg center" onclick="if(event.target===this) closeModal('cfgModal')">
     <div class="sheet">
       <h3>⚙️ Koneksi Server Colab</h3>
-      <label class="field-lbl">URL Cloudflare Colab:</label>
-      <input id="serverUrlInp" class="field-inp" type="url" inputmode="url" placeholder="https://xxxx.trycloudflare.com" />
+      <label class="field-lbl">URL Tunnel Colab (otomatis dibersihkan ke https://):</label>
+      <input id="serverUrlInp" class="field-inp" type="url" inputmode="url" placeholder="https://xxxx.trycloudflare.com atau https://xxxx.lhr.life" />
       <label class="field-lbl">ID Sesi Proyek (Anti-Reset):</label>
       <input id="sessionIdInp" class="field-inp" />
+      <div id="connDiag" class="diag-box"></div>
       <div class="btn-row">
-        <button class="btn primary" onclick="saveServerConfig()">💾 Simpan</button>
-        <button class="btn danger" onclick="createNewPinnedProject()">🆕 Proyek Baru</button>
+        <button class="btn primary" onclick="saveServerConfig()">💾 Simpan &amp; Sambung</button>
+        <button class="btn" onclick="testServerConnection()">🔎 Tes Koneksi</button>
       </div>
-      <button class="btn" onclick="closeModal('cfgModal')">Tutup</button>
+      <div class="btn-row">
+        <button class="btn danger" onclick="createNewPinnedProject()">🆕 Proyek Baru</button>
+        <button class="btn" onclick="closeModal('cfgModal')">Tutup</button>
+      </div>
     </div>
   </div>
 
@@ -886,7 +875,7 @@
     </div>
   </div>
 
-  <!-- Modal Memori Kompak (Bisa Disalin) -->
+  <!-- Modal Memori Kompak -->
   <div id="memModal" class="modal-bg center" onclick="if(event.target===this) closeModal('memModal')">
     <div class="sheet">
       <h3>🗜️ Memori Proyek Kompak</h3>
@@ -903,6 +892,7 @@
   const DOM = {
     serverUrlInp: $('serverUrlInp'),
     sessionIdInp: $('sessionIdInp'),
+    connDiag: $('connDiag'),
     pinSessionInfo: $('pinSessionInfo'),
     connDot: $('connDot'),
     connTxt: $('connTxt'),
@@ -930,8 +920,8 @@
     toast: $('toast')
   };
 
-  const IGNORED_DIRS = /(^|\/)(\.git|node_modules|__pycache__|\.venv|dist|build|\.next|\.cache)(\/|$)/;
-  const TEXT_EXT_RE = /\.(txt|md|json|js|jsx|ts|tsx|py|html|htm|css|scss|xml|yaml|yml|toml|ini|cfg|conf|sh|bash|bat|ps1|sql|php|java|kt|c|cpp|h|hpp|cs|go|rs|rb|lua|vue|svelte|env|gitignore|dockerfile|gradle|properties)$/i;
+  const IGNORED_DIRS = /(^|\/)(\.git|node_modules|__pycache__|\.venv|dist|build|build_termux|third_party|plugin-sdk-sa|\.next|\.cache)(\/|$)/;
+  const TEXT_EXT_RE = /\.(txt|md|json|js|jsx|ts|tsx|py|html|htm|css|scss|xml|yaml|yml|toml|ini|cfg|conf|sh|bash|bat|ps1|sql|php|java|kt|c|cpp|h|hpp|cs|go|rs|rb|lua|vue|svelte|env|gitignore|dockerfile|gradle|properties|mk)$/i;
   const CHUNK_SIZE = 2 * 1024 * 1024;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -939,6 +929,27 @@
     return String(str ?? '').replace(/[&<>"']/g, (c) => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[c]));
+  }
+
+  // Otomatis bersihkan URL yang ditempel (buang emoji, spasi, /health, & paksa https di halaman HTTPS)
+  function cleanServerUrl(raw) {
+    let s = String(raw || '').trim();
+    if (!s) return '';
+    const m = s.match(/https?:\/\/[^\s<>"'`]+/i);
+    if (m) {
+      s = m[0];
+    } else if (!/^https?:\/\//i.test(s)) {
+      s = 'https://' + s.replace(/^\/+/, '');
+    }
+    try {
+      const u = new URL(s);
+      if (location.protocol === 'https:' && u.protocol === 'http:') {
+        u.protocol = 'https:';
+      }
+      return u.origin;
+    } catch (_) {
+      return s.replace(/\/+$/, '');
+    }
   }
 
   let toastTimer = null;
@@ -949,7 +960,6 @@
     toastTimer = setTimeout(() => DOM.toast.classList.remove('show'), ms);
   }
 
-  // Salin universal (bekerja di Chrome HP, Safari, dan Android WebView APK)
   async function copyText(text, successMsg = 'Teks disalin!') {
     const val = String(text ?? '');
     let ok = false;
@@ -990,23 +1000,55 @@
     try { return JSON.parse(raw); } catch (_) { return fallback; }
   }
 
-  async function fetchWithTimeout(url, opts = {}, timeoutMs = 15000) {
-    const ctrl = new AbortController();
+  async function fetchWithTimeout(url, opts = {}, timeoutMs = 15000, externalCtrl = null) {
+    const ctrl = externalCtrl || new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);
     try {
-      return await fetch(url, { ...opts, signal: ctrl.signal });
+      return await fetch(url, { cache: 'no-store', mode: 'cors', ...opts, signal: ctrl.signal });
     } finally {
       clearTimeout(timer);
     }
   }
 
-  // Snapshot konten asli file (untuk menghitung Diff perubahan)
+  async function fetchJsonSafe(url, opts = {}, timeoutMs = 12000, externalCtrl = null) {
+    const res = await fetchWithTimeout(url, opts, timeoutMs, externalCtrl);
+    const text = await res.text();
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status} (${res.statusText || 'Server Error'})`);
+    }
+    try {
+      return JSON.parse(text);
+    } catch (_) {
+      // Jika tunnel membalas HTML interstitial (misal Pinggy), coba sekali lagi dengan header bypass
+      if (!opts._retriedBypass && /<html|<!doctype/i.test(text)) {
+        return fetchJsonSafe(url, {
+          ...opts,
+          _retriedBypass: true,
+          headers: { ...(opts.headers || {}), 'X-Pinggy-No-Screen': 'true', 'bypass-tunnel-reminder': 'true' }
+        }, timeoutMs, externalCtrl);
+      }
+      throw new Error('Respons bukan JSON (terhalang halaman peringatan tunnel / salah URL)');
+    }
+  }
+
+  function describeFetchError(err) {
+    if (!err) return 'Koneksi gagal';
+    if (err.name === 'AbortError') return 'Timeout — server tidak merespons';
+    const msg = String(err.message || err);
+    if (/failed to fetch|networkerror|load failed/i.test(msg)) {
+      return 'Diblokir DNS/CORS/SSL WebView (coba cek URL atau buka lewat Chrome Android)';
+    }
+    return msg;
+  }
+
   const FILE_SNAPSHOTS = new Map();
-  // Riwayat perubahan file (path -> detail diff & status tulis)
   const FILE_CHANGES = new Map();
 
+  // Dukung parameter ?server=https://... untuk auto-koneksi
+  const urlParamServer = cleanServerUrl(new URLSearchParams(location.search).get('server') || '');
+
   const STATE = {
-    serverUrl: (localStorage.getItem('ag_server_url') || '').replace(/\/+$/, ''),
+    serverUrl: urlParamServer || cleanServerUrl(localStorage.getItem('ag_server_url') || ''),
     sessionId: localStorage.getItem('ag_pinned_sid') || ('proj-' + Math.random().toString(36).slice(2, 9)),
     memoryBackup: localStorage.getItem('ag_memory_backup') || '',
     historyCache: safeJsonParse(localStorage.getItem('ag_history_cache') || '[]', []),
@@ -1020,9 +1062,12 @@
     serverStatus: 'IDLE',
     isPolling: false,
     isDispatching: false,
-    pollTimer: null
+    pollTimer: null,
+    pollAbort: null,
+    lastErrorText: ''
   };
 
+  if (urlParamServer) safeStorageSet('ag_server_url', urlParamServer);
   safeStorageSet('ag_pinned_sid', STATE.sessionId);
   DOM.serverUrlInp.value = STATE.serverUrl;
   DOM.sessionIdInp.value = STATE.sessionId;
@@ -1032,8 +1077,18 @@
   }
   updateSessionBadge();
 
-  function openModal(id) { $(id).classList.add('open'); }
+  function openModal(id) {
+    $(id).classList.add('open');
+    if (id === 'cfgModal' && STATE.lastErrorText) {
+      showDiag('err', `Status terakhir: ${STATE.lastErrorText}`);
+    }
+  }
   function closeModal(id) { $(id).classList.remove('open'); }
+
+  function showDiag(kind, text) {
+    DOM.connDiag.className = `diag-box show ${kind}`;
+    DOM.connDiag.textContent = text;
+  }
 
   function toggleTrackerBody() {
     DOM.loopTracker.classList.toggle('collapsed');
@@ -1071,7 +1126,7 @@
       return true;
     } catch (e) {
       updateWakeUI(false);
-      if (!silent) showToast('⚠️ Gagal mengaktifkan Wake Lock: ' + (e.message || 'izin ditolak'));
+      if (!silent) showToast('⚠️ Gagal Wake Lock: ' + (e.message || 'izin ditolak'));
       return false;
     }
   }
@@ -1098,17 +1153,68 @@
   }
 
   // ========================
-  // PENGATURAN SERVER & SESI
+  // PENGATURAN & TES KONEKSI SERVER
   // ========================
-  function saveServerConfig() {
-    STATE.serverUrl = DOM.serverUrlInp.value.trim().replace(/\/+$/, '');
+  async function testServerConnection(closeOnSuccess = false) {
+    const cleaned = cleanServerUrl(DOM.serverUrlInp.value);
+    DOM.serverUrlInp.value = cleaned;
+    if (!cleaned) {
+      showDiag('err', '⚠️ Masukkan URL Tunnel Colab terlebih dahulu.');
+      return false;
+    }
+
+    showDiag('', `⏳ Menguji koneksi ke ${cleaned}/health ...`);
+    try {
+      const data = await fetchJsonSafe(`${cleaned}/health`, {}, 12000);
+      if (!data || !data.ok) throw new Error('Endpoint /health tidak mengembalikan ok=true');
+
+      STATE.lastErrorText = '';
+      showDiag(
+        'ok',
+        `✅ TERHUBUNG KE COLAB!\n` +
+        `• URL  : ${cleaned}\n` +
+        `• API  : ✅ Aktif\n` +
+        `• GPU  : ${data.gpu_ready ? '✅ 100% VRAM Siap' : '⚠️ Belum aktif'}\n` +
+        `• Sesi : ${data.has_session_file ? '✅ Terpasang' : '⚠️ Belum Upload'}\n` +
+        `• VRAM : ${data.vram || '-'}`
+      );
+      if (closeOnSuccess) {
+        setTimeout(() => closeModal('cfgModal'), 700);
+      }
+      return true;
+    } catch (err) {
+      const reason = describeFetchError(err);
+      STATE.lastErrorText = reason;
+      showDiag(
+        'err',
+        `❌ GAGAL TERHUBUNG KE ${cleaned}\n` +
+        `Penyebab: ${reason}\n\n` +
+        `Saran cepat:\n` +
+        `1. Pastikan URL persis seperti di QR Colab (tanpa /health).\n` +
+        `2. Jika URL ini bisa dibuka di Chrome tapi gagal di APK WebView, kemungkinan DNS operator / WebView memblokir domain tunnel tersebut — coba buka alamat GitHub Pages ini langsung di Google Chrome Android.`
+      );
+      return false;
+    }
+  }
+
+  async function saveServerConfig() {
+    const cleaned = cleanServerUrl(DOM.serverUrlInp.value);
+    DOM.serverUrlInp.value = cleaned;
+    STATE.serverUrl = cleaned;
     STATE.sessionId = DOM.sessionIdInp.value.trim() || STATE.sessionId;
     safeStorageSet('ag_server_url', STATE.serverUrl);
     safeStorageSet('ag_pinned_sid', STATE.sessionId);
     updateSessionBadge();
-    closeModal('cfgModal');
-    showToast('💾 Pengaturan server disimpan');
+
+    if (!STATE.serverUrl) {
+      showDiag('err', '⚠️ URL Server masih kosong.');
+      return;
+    }
+
+    showToast('🔎 Menyimpan & mengetes server...');
+    const ok = await testServerConnection(true);
     pollServer(true);
+    if (ok) showToast('✅ Terhubung ke Server Colab!');
   }
 
   function createNewPinnedProject() {
@@ -1130,13 +1236,11 @@
     showToast('🆕 Sesi proyek baru dibuat');
   }
 
-  // Auto-grow textarea
   DOM.promptBox.addEventListener('input', () => {
     DOM.promptBox.style.height = 'auto';
     DOM.promptBox.style.height = Math.min(DOM.promptBox.scrollHeight, 135) + 'px';
   });
 
-  // Upload gemini_session.json (dari menu maupun banner cepat)
   async function handleSessionUpload(e) {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -1145,13 +1249,12 @@
     try {
       const form = new FormData();
       form.append('file', file, 'gemini_session.json');
-      const res = await fetchWithTimeout(`${STATE.serverUrl}/api/upload_session`, { method: 'POST', body: form }, 25000);
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || data.ok === false) throw new Error(data.error || ('HTTP ' + res.status));
+      const data = await fetchJsonSafe(`${STATE.serverUrl}/api/upload_session`, { method: 'POST', body: form }, 25000);
+      if (data.ok === false) throw new Error(data.error || 'Upload ditolak');
       showToast(`✅ Sesi terpasang (${data.cookies || 'OK'} cookie)`);
       pollServer(true);
     } catch (err) {
-      showToast('❌ Gagal upload sesi: ' + (err.message || 'cek server'), 3500);
+      showToast('❌ Gagal upload sesi: ' + describeFetchError(err), 3500);
     }
   }
   $('sessionFileInput').addEventListener('change', handleSessionUpload);
@@ -1219,7 +1322,6 @@
   }
 
   async function uploadEntriesBatch(entries) {
-    // entries: Array<{ file: File, relPath: string }>
     if (!entries.length) {
       showToast('⚠️ Folder kosong atau semua file diabaikan.');
       return;
@@ -1318,6 +1420,14 @@
     return false;
   }
 
+  function stripFolderPrefix(relPath) {
+    let p = String(relPath || '').replace(/^\/+/, '');
+    if (STATE.phoneDirName && p.startsWith(STATE.phoneDirName + '/')) {
+      p = p.slice(STATE.phoneDirName.length + 1);
+    }
+    return p;
+  }
+
   async function readLocalFileFromDir(dirHandle, relPath) {
     const clean = stripFolderPrefix(relPath);
     const parts = clean.split('/').filter(Boolean);
@@ -1352,17 +1462,9 @@
     return clean;
   }
 
-  function stripFolderPrefix(relPath) {
-    let p = String(relPath || '').replace(/^\/+/, '');
-    if (STATE.phoneDirName && p.startsWith(STATE.phoneDirName + '/')) {
-      p = p.slice(STATE.phoneDirName.length + 1);
-    }
-    return p;
-  }
-
   async function bindAndSyncPhoneFolder() {
     if (!('showDirectoryPicker' in window)) {
-      showToast('📂 WebView ini tidak mendukung akses tulis folder langsung — memakai Upload Folder.', 3400);
+      showToast('📂 WebView ini tidak mendukung tulis folder langsung — memakai Upload Folder.', 3400);
       $('folderInput').click();
       return;
     }
@@ -1384,7 +1486,7 @@
       showToast(`🔍 Memindai isi folder "${STATE.phoneDirName}"...`);
       const entries = await scanDirectoryHandle(handle);
       if (!entries.length) {
-        showToast(`✅ Folder "${STATE.phoneDirName}" siap (masih kosong, file baru akan dibuat di sini).`, 3000);
+        showToast(`✅ Folder "${STATE.phoneDirName}" siap (masih kosong).`, 3000);
         return;
       }
 
@@ -1403,7 +1505,7 @@
   }
 
   // ========================
-  // DIFF ENGINE (Hitung Perubahan Baris per Baris)
+  // DIFF ENGINE
   // ========================
   function computeLineDiff(oldStr, newStr) {
     const isNewFile = oldStr === null || oldStr === undefined;
@@ -1413,15 +1515,12 @@
     if (!isNewFile && oldStr === newStr) {
       return { ops: [], added: 0, removed: 0, isNew: false, unchanged: true };
     }
-
-    // Jika file baru seluruhnya
     if (isNewFile) {
       const ops = b.slice(0, 600).map((line) => ({ type: 'add', text: line }));
       if (b.length > 600) ops.push({ type: 'sep', text: `... (+${b.length - 600} baris lainnya)` });
       return { ops, added: b.length, removed: 0, isNew: true, unchanged: false };
     }
 
-    // Pangkas prefix & suffix yang identik agar cepat di HP
     let start = 0;
     while (start < a.length && start < b.length && a[start] === b[start]) start++;
     let endA = a.length - 1;
@@ -1432,14 +1531,12 @@
     const midB = b.slice(start, endB + 1);
     const ops = [];
 
-    // Context 2 baris sebelum perubahan
     const ctxPreStart = Math.max(0, start - 2);
     if (ctxPreStart > 0) ops.push({ type: 'sep', text: `@@ baris ${ctxPreStart + 1} @@` });
     for (let i = ctxPreStart; i < start; i++) ops.push({ type: 'ctx', text: a[i] });
 
     let added = 0, removed = 0;
 
-    // Jika potongan tengah kecil-menengah, pakai LCS akurat
     if (midA.length * midB.length <= 160000) {
       const n = midA.length, m = midB.length;
       const dp = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
@@ -1463,7 +1560,6 @@
       while (i < n) { ops.push({ type: 'del', text: midA[i++] }); removed++; }
       while (j < m) { ops.push({ type: 'add', text: midB[j++] }); added++; }
     } else {
-      // Fallback cepat untuk file sangat besar agar WebView tetap 60fps
       midA.slice(0, 300).forEach((l) => ops.push({ type: 'del', text: l }));
       if (midA.length > 300) ops.push({ type: 'sep', text: `... (-${midA.length - 300} baris dihapus lainnya)` });
       midB.slice(0, 300).forEach((l) => ops.push({ type: 'add', text: l }));
@@ -1472,7 +1568,6 @@
       added = midB.length;
     }
 
-    // Context 2 baris sesudah perubahan
     const ctxPostEnd = Math.min(a.length, endA + 3);
     for (let i = endA + 1; i < ctxPostEnd; i++) ops.push({ type: 'ctx', text: a[i] });
 
@@ -1486,7 +1581,7 @@
   }
 
   // ========================
-  // SINKRONISASI FILE HASIL EDIT KE HP + RECORD DIFF
+  // SINKRONISASI FILE HASIL EDIT KE HP + DIFF
   // ========================
   let isSyncingFiles = false;
   async function autoSyncModifiedFilesToPhone(fileList, force = false) {
@@ -1512,16 +1607,12 @@
           if (!res.ok) continue;
           const blob = await res.blob();
 
-          // Baca konten lama sebelum ditimpa (prioritas: langsung dari folder HP -> snapshot memori)
           let oldText = null;
-          if (canWriteDir) {
-            oldText = await readLocalFileFromDir(STATE.phoneDirHandle, relPath);
-          }
+          if (canWriteDir) oldText = await readLocalFileFromDir(STATE.phoneDirHandle, relPath);
           if (oldText === null) {
             oldText = FILE_SNAPSHOTS.get(relPath) ?? FILE_SNAPSHOTS.get(stripFolderPrefix(relPath)) ?? null;
           }
 
-          // Cek apakah teks agar bisa dihitung diff-nya
           let newText = null;
           let diff = null;
           if (blob.size <= 500 * 1024) {
@@ -1543,7 +1634,7 @@
               writeStatus = `Diubah di Folder "${STATE.phoneDirName}" ✓`;
               wroteDirect = true;
               writtenDirectCount++;
-            } catch (writeErr) {
+            } catch (_) {
               writeStatus = 'Gagal tulis langsung → Diunduh';
             }
           }
@@ -1554,7 +1645,6 @@
             if (fileList.length > 1) await sleep(320);
           }
 
-          // Perbarui snapshot agar edit berikutnya menghasilkan diff inkremental yang akurat
           if (newText !== null) {
             FILE_SNAPSHOTS.set(relPath, newText);
             FILE_SNAPSHOTS.set(stripFolderPrefix(relPath), newText);
@@ -1618,9 +1708,6 @@
     renderChangesDrawer();
   }
 
-  // ========================
-  // UI DAFTAR PERUBAHAN & DIFF VIEWER
-  // ========================
   let activeDiffPath = '';
 
   function buildChangeRowHtml(path) {
@@ -1660,9 +1747,7 @@
     if (!cards.length) return;
     const lastCard = cards[cards.length - 1];
     const itemsBox = lastCard.querySelector('.changes-list');
-    if (itemsBox) {
-      itemsBox.innerHTML = fileList.map(buildChangeRowHtml).join('');
-    }
+    if (itemsBox) itemsBox.innerHTML = fileList.map(buildChangeRowHtml).join('');
   }
 
   function renderChangesDrawer() {
@@ -1777,7 +1862,7 @@
     syncChatDOM(STATE.historyCache, true);
 
     try {
-      const res = await fetchWithTimeout(`${STATE.serverUrl}/api/run_autonomous`, {
+      const data = await fetchJsonSafe(`${STATE.serverUrl}/api/run_autonomous`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1787,16 +1872,14 @@
         })
       }, 15000);
 
-      const data = await res.json();
-      if (!res.ok || data.ok === false) throw new Error(data.error || ('HTTP ' + res.status));
-
+      if (data.ok === false) throw new Error(data.error || 'Sesi sibuk');
       STATE.serverStatus = 'RUNNING';
       pollServer(true);
     } catch (err) {
       STATE.historyCache.pop();
       resetAndRenderChat(STATE.historyCache);
       DOM.promptBox.value = prompt;
-      showToast('⚠️ Gagal mengirim: ' + (err.message || 'server offline'), 3400);
+      showToast('⚠️ Gagal mengirim: ' + describeFetchError(err), 3600);
     } finally {
       STATE.isDispatching = false;
       DOM.sendBtn.disabled = false;
@@ -1807,23 +1890,22 @@
     if (!STATE.serverUrl) { openModal('cfgModal'); return; }
     try {
       showToast('🗜️ Memeriksa memori proyek...');
-      const res = await fetchWithTimeout(`${STATE.serverUrl}/api/compact_now`, {
+      const data = await fetchJsonSafe(`${STATE.serverUrl}/api/compact_now`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ session_id: STATE.sessionId, prompt: '' })
       }, 30000);
-      const data = await res.json();
       STATE.memoryBackup = data.memory || STATE.memoryBackup;
       safeStorageSet('ag_memory_backup', STATE.memoryBackup);
       $('memBody').textContent = STATE.memoryBackup || 'Belum ada ringkasan memori.';
       openModal('memModal');
     } catch (err) {
-      showToast('⚠️ Gagal memadatkan memori: ' + (err.message || 'offline'));
+      showToast('⚠️ Gagal memadatkan memori: ' + describeFetchError(err));
     }
   }
 
   // ========================
-  // RENDER CHAT (GAYA CHATGPT + SALIN DI SEMUA KOLOM)
+  // RENDER CHAT + SALIN DI SEMUA KOLOM
   // ========================
   function parseMarkdownSafe(text) {
     if (typeof marked !== 'undefined' && marked.parse) {
@@ -1885,7 +1967,6 @@
 
       bubble.append(head, body);
 
-      // Kartu daftar file yang diubah pada pesan ini (dengan tombol Lihat Diff)
       if (Array.isArray(m.modified_files) && m.modified_files.length) {
         const card = document.createElement('div');
         card.className = 'changes-card';
@@ -1901,7 +1982,6 @@
       }
     }
 
-    // Bar Aksi Bawah (Salin seluruh pesan user maupun assistant)
     const actions = document.createElement('div');
     actions.className = 'msg-actions';
 
@@ -1946,9 +2026,9 @@
             <div class="welcome-logo">⚡</div>
             <div style="font-size:17px;font-weight:700;">Antigravity — Gemini 4 Neon High</div>
             <div class="welcome-steps">
-              1. Pasang <b>URL Colab</b> lewat tombol status di kiri atas.<br/>
+              1. Pasang <b>URL Colab</b> lewat tombol status di kiri atas lalu tekan <b>🔎 Tes Koneksi</b>.<br/>
               2. Unggah <b>gemini_session.json</b>.<br/>
-              3. Pilih <b>Folder HP</b> agar Gemini bisa membaca, mengubah file langsung, &amp; menampilkan perbandingan <b>Diff</b>.
+              3. Pilih <b>Folder HP</b> agar Gemini bisa membaca, mengubah file langsung, &amp; menampilkan <b>Diff</b>.
             </div>
             <div class="quick-grid">
               <button class="quick-btn" onclick="bindAndSyncPhoneFolder()">📱 Pilih Folder HP</button>
@@ -1998,7 +2078,7 @@
   }
 
   // ========================
-  // ADAPTIVE POLLING SERVER
+  // ADAPTIVE POLLING SERVER (ANTI-STUCK)
   // ========================
   let lastStepsSig = '';
   function scheduleNextPoll() {
@@ -2009,22 +2089,40 @@
   }
 
   async function pollServer(immediate = false) {
-    if (immediate) clearTimeout(STATE.pollTimer);
-    if (!STATE.serverUrl || STATE.isPolling) {
-      if (STATE.serverUrl) scheduleNextPoll();
+    if (immediate) {
+      clearTimeout(STATE.pollTimer);
+      if (STATE.pollAbort) {
+        try { STATE.pollAbort.abort(); } catch (_) {}
+        STATE.pollAbort = null;
+      }
+      STATE.isPolling = false;
+    }
+
+    if (!STATE.serverUrl) {
+      DOM.connDot.className = 'dot';
+      DOM.connTxt.textContent = 'Atur URL';
+      DOM.brainStatus.textContent = 'Tap kiri atas untuk isi URL Colab';
+      DOM.brainStatus.className = 'title-sub warn';
+      return;
+    }
+    if (STATE.isPolling) {
+      scheduleNextPoll();
       return;
     }
 
+    const ctrl = new AbortController();
+    STATE.pollAbort = ctrl;
     STATE.isPolling = true;
+
     try {
-      const res = await fetchWithTimeout(
+      const data = await fetchJsonSafe(
         `${STATE.serverUrl}/api/poll?session_id=${encodeURIComponent(STATE.sessionId)}`,
         {},
-        10000
+        10000,
+        ctrl
       );
-      if (!res.ok) throw new Error('Offline');
-      const data = await res.json();
 
+      STATE.lastErrorText = '';
       STATE.serverStatus = data.status || 'IDLE';
       if (STATE.serverStatus === 'RUNNING') {
         DOM.connDot.className = 'dot busy';
@@ -2053,7 +2151,6 @@
         safeStorageSet('ag_memory_backup', STATE.memoryBackup);
       }
 
-      // Update Accordion Live Tracker
       if (STATE.serverStatus === 'RUNNING' && data.live_steps && data.live_steps.length) {
         const lastStep = data.live_steps[data.live_steps.length - 1];
         const stepsSig = `${data.live_steps.length}:${lastStep.time}:${lastStep.title}`;
@@ -2084,17 +2181,23 @@
       if (STATE.serverStatus === 'IDLE' && data.modified_files && data.modified_files.length) {
         autoSyncModifiedFilesToPhone(data.modified_files);
       }
-    } catch (_) {
+    } catch (err) {
+      if (STATE.pollAbort !== ctrl) return; // Dibatalkan karena poll baru
       STATE.serverStatus = 'IDLE';
+      STATE.lastErrorText = describeFetchError(err);
       DOM.connDot.className = 'dot';
       DOM.connTxt.textContent = 'Offline';
+      DOM.brainStatus.textContent = 'Gagal konek (tap untuk lihat error)';
+      DOM.brainStatus.className = 'title-sub err';
     } finally {
-      STATE.isPolling = false;
-      scheduleNextPoll();
+      if (STATE.pollAbort === ctrl) {
+        STATE.pollAbort = null;
+        STATE.isPolling = false;
+        scheduleNextPoll();
+      }
     }
   }
 
-  // Re-acquire Wake Lock & refresh polling saat aplikasi dibuka kembali
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       clearTimeout(STATE.pollTimer);
