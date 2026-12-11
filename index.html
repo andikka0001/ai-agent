@@ -1,3119 +1,960 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#0d0d0d" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <title>Antigravity — Gemini 4 Neon High</title>
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
-  <style>
-    :root {
-      --bg: #0d0d0d;
-      --sidebar-bg: #121214;
-      --surface: #171717;
-      --surface-2: #212121;
-      --surface-3: #2a2a2a;
-      --border: #2b2b2b;
-      --text: #ececec;
-      --muted: #9a9a9a;
-      --accent: #38bdf8;
-      --purple: #a855f7;
-      --green: #10b981;
-      --amber: #f59e0b;
-      --red: #ef4444;
-      --app-h: 100%;
-      --apk-bottom-extra: 0px;
-    }
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#0b0e14" />
+<meta name="mobile-web-app-capable" content="yes" />
+<title>Antigravity Web IDE — Autonomous T4 Agent</title>
+<style>
+  :root {
+    --bg: #0b0e14; --bg-2: #111622; --panel: #151b29; --panel-2: #1d2538;
+    --border: #27324a; --text: #e6edf7; --muted: #8b9bb4;
+    --accent: #6366f1; --cyan: #38bdf8; --ok: #22c55e; --warn: #f59e0b; --err: #ef4444;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; width: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+  }
+  .app { display: flex; flex-direction: column; height: 100dvh; }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    html, body {
-      width: 100%;
-      height: 100%;
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
-      overscroll-behavior: none;
-      overflow: hidden;
-    }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 8px 10px; background: var(--bg-2); border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+  .brand-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .logo-pill {
+    width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0;
+    background: linear-gradient(135deg, var(--accent), var(--cyan));
+    display: grid; place-items: center; font-weight: 800; font-size: 12px; color: #fff;
+  }
+  .brand-info { display: flex; flex-direction: column; min-width: 0; }
+  .brand-row { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--err); flex-shrink: 0; }
+  .status-dot.ready { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .status-dot.warn { background: var(--warn); }
+  .sub-meta { font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .top-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
 
-    /* Frame Compact Anti-Over-Fullscreen */
-    .app-shell {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: var(--app-h);
-      max-width: 820px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      background: var(--bg);
-      overflow: hidden;
-      padding-top: env(safe-area-inset-top, 0px);
-    }
+  .btn {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 9px; font-size: 12px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap;
+  }
+  .btn:active { transform: scale(0.97); opacity: 0.85; }
+  .btn.sm { padding: 4px 8px; font-size: 11px; border-radius: 7px; }
+  .btn.xs { padding: 3px 6px; font-size: 10.5px; border-radius: 6px; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.cyan { background: #0c4a6e; border-color: var(--cyan); color: #e0f2fe; }
+  .btn.ok { background: #14532d; border-color: var(--ok); color: #dcfce7; }
+  .btn.danger { background: #450a0a; border-color: var(--err); color: #fecaca; }
+  .btn.active-toggle { border-color: var(--ok); color: var(--ok); background: rgba(34,197,94,0.12); }
 
-    /* Header Tunggal Super-Compact (44px) dengan Tombol Sidebar Pojok Kiri */
-    .topbar {
-      height: 44px;
-      padding: 0 8px;
-      background: var(--bg);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-    .left-group {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      flex-shrink: 0;
-    }
-    .menu-btn {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      font-size: 17px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-    }
-    .menu-btn:active { transform: scale(0.92); background: var(--surface-2); }
+  .main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .pane { display: none; flex: 1; min-height: 0; flex-direction: column; }
+  .pane.active { display: flex; }
 
-    .conn-dot-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      height: 30px;
-      padding: 0 8px;
-      border-radius: 999px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--text);
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--red); flex-shrink: 0; }
-    .dot.online { background: var(--green); box-shadow: 0 0 7px rgba(16, 185, 129, 0.7); }
-    .dot.busy { background: var(--amber); animation: blink 1s infinite; }
+  .bottom-nav { display: flex; background: var(--bg-2); border-top: 1px solid var(--border); flex-shrink: 0; }
+  .nav-item {
+    flex: 1; padding: 8px 4px 9px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    font-size: 10.5px; font-weight: 600; color: var(--muted); cursor: pointer; border-top: 2px solid transparent;
+  }
+  .nav-item.active { color: var(--cyan); border-top-color: var(--cyan); background: rgba(56,189,248,0.06); }
 
-    .title-wrap {
-      flex: 1;
-      min-width: 0;
-      text-align: center;
-      cursor: pointer;
-      line-height: 1.15;
-    }
-    .title-main {
-      font-size: 13.5px;
-      font-weight: 700;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .title-sub {
-      font-size: 10px;
-      color: var(--muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .title-sub.ok { color: var(--accent); }
-    .title-sub.warn { color: var(--amber); }
-    .title-sub.err { color: #f87171; }
+  /* Agent Banner & Stream */
+  .agent-banner {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+    padding: 6px 10px; background: var(--panel); border-bottom: 1px solid var(--border); font-size: 11px;
+  }
+  .pill {
+    display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px;
+    border-radius: 99px; background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
+  }
+  .pill.live { border-color: var(--ok); color: var(--ok); }
 
-    .top-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
-    .icon-btn {
-      position: relative;
-      width: 31px;
-      height: 31px;
-      border-radius: 50%;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      font-size: 13.5px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-    }
-    .icon-btn:active { transform: scale(0.92); }
-    .icon-btn.wake-on {
-      border-color: var(--amber);
-      background: rgba(245, 158, 11, 0.16);
-      color: #fcd34d;
-    }
-    .badge-cnt {
-      position: absolute;
-      top: -3px;
-      right: -3px;
-      min-width: 15px;
-      height: 15px;
-      padding: 0 3px;
-      border-radius: 999px;
-      background: var(--accent);
-      color: #031521;
-      font-size: 9.5px;
-      font-weight: 800;
-      display: none;
-      align-items: center;
-      justify-content: center;
-    }
-    .badge-cnt.show { display: inline-flex; }
+  #chatStream {
+    flex: 1; overflow-y: auto; padding: 12px 10px 18px; display: flex; flex-direction: column; gap: 12px;
+  }
+  .bubble { padding: 10px 12px; border-radius: var(--radius); font-size: 13.5px; line-height: 1.55; word-wrap: break-word; max-width: 98%; }
+  .bubble.user { align-self: flex-end; background: #1e2942; border: 1px solid #334873; }
+  .bubble.assistant { align-self: flex-start; width: 98%; background: var(--panel); border: 1px solid var(--border); }
+  .bubble.error { align-self: stretch; background: #2a1215; border: 1px solid var(--err); color: #fecaca; }
+  .bubble-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; font-size: 11px; color: var(--muted); }
 
-    /* Micro-strip super tipis (24px) */
-    .micro-strip {
-      height: 24px;
-      padding: 0 10px;
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      font-size: 10.5px;
-      color: var(--muted);
-      overflow-x: auto;
-      white-space: nowrap;
-      scrollbar-width: none;
-      flex-shrink: 0;
-    }
-    .micro-strip::-webkit-scrollbar { display: none; }
-    .chip-mini { display: inline-flex; align-items: center; gap: 3px; cursor: pointer; }
-    .chip-mini b { color: var(--text); font-weight: 600; }
-    .chip-mini.active b { color: var(--green); }
+  /* Antigravity Step Trace Block */
+  .trace-box {
+    background: #0c1018; border: 1px solid #222d43; border-radius: 9px;
+    padding: 8px 10px; margin-bottom: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px; line-height: 1.65; color: #94a3b8;
+  }
+  .trace-line { display: flex; align-items: baseline; gap: 6px; }
+  .trace-line.err { color: #fca5a5; }
+  .trace-line.edit { color: #93c5fd; }
+  .trace-line.create { color: #86efac; }
+  .trace-line.web { color: #fde68a; }
+  .trace-note {
+    margin: 8px 0; padding: 7px 10px; border-left: 2px solid var(--accent);
+    background: rgba(99,102,241,0.08); font-family: inherit; font-size: 12.5px; color: var(--text);
+    border-radius: 0 6px 6px 0;
+  }
 
-    /* SIDEBAR KIRI ALA CHATGPT APK */
-    .sidebar-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.65);
-      z-index: 70;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s ease;
-      backdrop-filter: blur(2px);
-    }
-    .sidebar-backdrop.open { opacity: 1; pointer-events: auto; }
+  /* Release Artifact Card */
+  .art-card {
+    margin-top: 8px; padding: 8px 10px; background: #0c1d18; border: 1px solid #1d6442;
+    border-radius: 9px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    font-size: 12px;
+  }
+  .art-name { font-family: monospace; color: #86efac; font-weight: 700; }
 
-    .sidebar {
-      position: fixed;
-      top: 0;
-      left: 0;
-      bottom: 0;
-      width: min(84vw, 310px);
-      background: var(--sidebar-bg);
-      border-right: 1px solid var(--border);
-      z-index: 75;
-      transform: translateX(-104%);
-      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-      display: flex;
-      flex-direction: column;
-      padding-top: env(safe-area-inset-top, 0px);
-      padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--apk-bottom-extra));
-    }
-    .sidebar.open { transform: translateX(0); }
+  /* Markdown */
+  .md-body h1, .md-body h2, .md-body h3 { margin: 12px 0 6px; font-size: 14.5px; color: #fff; }
+  .md-body p { margin: 0 0 8px; }
+  .md-body ul, .md-body ol { margin: 4px 0 8px; padding-left: 20px; }
+  .md-body li { margin-bottom: 4px; }
+  .md-body hr { border: none; border-top: 1px solid var(--border); margin: 12px 0; }
+  .code-hdr {
+    display: flex; justify-content: space-between; align-items: center;
+    background: #0d121d; border: 1px solid var(--border); border-bottom: none;
+    border-radius: 8px 8px 0 0; padding: 4px 8px; font-size: 11px; color: var(--muted); margin-top: 8px;
+  }
+  .md-body pre {
+    margin: 0 0 8px; padding: 9px; background: #070a0f; border: 1px solid var(--border);
+    border-radius: 0 0 8px 8px; overflow-x: auto; font-size: 11.5px; line-height: 1.45;
+  }
+  .md-body code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .inline-code { background: #222c42; padding: 1px 5px; border-radius: 4px; font-size: 12px; color: #bae6fd; }
 
-    .sb-head {
-      padding: 12px 12px 10px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .sb-brand {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-weight: 800;
-      font-size: 14px;
-    }
-    .sb-logo {
-      width: 26px; height: 26px;
-      border-radius: 8px;
-      background: linear-gradient(135deg, var(--accent), var(--purple));
-      display: inline-flex; align-items: center; justify-content: center;
-      font-size: 13px;
-    }
-    .sb-new-btn {
-      margin: 10px 12px 6px;
-      padding: 10px 12px;
-      border-radius: 12px;
-      border: 1px solid #35353a;
-      background: var(--surface-2);
-      color: var(--text);
-      font-size: 13px;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      cursor: pointer;
-    }
-    .sb-new-btn:active { background: var(--surface-3); }
+  .composer-box { background: var(--bg-2); border-top: 1px solid var(--border); padding: 8px 10px; flex-shrink: 0; }
+  .composer-meta { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); margin-bottom: 6px; flex-wrap: wrap; }
+  .composer-row { display: flex; align-items: flex-end; gap: 6px; }
+  #promptInput {
+    flex: 1; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 10px; padding: 9px 11px; font-size: 14px; font-family: inherit;
+    resize: none; min-height: 42px; max-height: 140px; line-height: 1.4;
+  }
+  #promptInput:focus { outline: none; border-color: var(--cyan); }
 
-    .sb-section-lbl {
-      padding: 8px 14px 4px;
-      font-size: 10.5px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--muted);
-    }
+  /* Explorer, Editor & Logs */
+  .toolbar { padding: 8px 10px; background: var(--panel); border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 7px; flex-shrink: 0; }
+  .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .inp, select, textarea.cfg-ta {
+    background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 7px 9px; font-size: 12.5px; font-family: inherit;
+  }
+  .tree-scroll { flex: 1; overflow-y: auto; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+  .file-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px;
+  }
+  .file-row.open { border-color: var(--cyan); background: #122136; }
+  .file-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; cursor: pointer; }
+  .file-path { font-family: monospace; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    .sb-tools {
-      padding: 2px 10px 6px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      border-bottom: 1px solid var(--border);
-    }
-    .sb-tool-btn {
-      width: 100%;
-      padding: 9px 10px;
-      border-radius: 10px;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--text);
-      font-size: 13px;
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      cursor: pointer;
-      text-align: left;
-      font-family: inherit;
-    }
-    .sb-tool-btn:hover, .sb-tool-btn:active { background: var(--surface-2); }
-    .sb-tool-btn.featured {
-      background: rgba(56, 189, 248, 0.1);
-      border-color: rgba(56, 189, 248, 0.3);
-      color: #7dd3fc;
-    }
-    .sb-tool-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
-    .sb-tool-tag {
-      font-size: 10px;
-      padding: 2px 6px;
-      border-radius: 99px;
-      background: var(--surface-3);
-      color: var(--muted);
-    }
+  .editor-tabs { display: flex; overflow-x: auto; background: var(--bg-2); border-bottom: 1px solid var(--border); flex-shrink: 0; gap: 2px; padding: 4px 6px 0; }
+  .ed-tab {
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px;
+    background: var(--panel); border: 1px solid var(--border); border-bottom: none;
+    border-radius: 8px 8px 0 0; font-family: monospace; font-size: 11.5px; color: var(--muted); cursor: pointer; white-space: nowrap;
+  }
+  .ed-tab.active { background: #080b10; color: var(--cyan); border-color: var(--cyan); }
+  .ed-bar { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 10px; background: var(--panel); border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  #codeEditor {
+    flex: 1; width: 100%; border: none; background: #080b10; color: #e6edf7;
+    padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12.5px; line-height: 1.5; resize: none; tab-size: 4; outline: none;
+  }
+  .term-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 10px; }
+  #terminalOutput {
+    flex: 1; overflow-y: auto; background: #06090e; border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px; line-height: 1.45; white-space: pre-wrap; color: #cbd5e1;
+  }
 
-    /* Daftar Story Chat */
-    .sb-stories {
-      flex: 1;
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-      padding: 4px 10px 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-    }
-    .story-item {
-      padding: 9px 10px;
-      border-radius: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      cursor: pointer;
-      border: 1px solid transparent;
-    }
-    .story-item:active { background: var(--surface-2); }
-    .story-item.active {
-      background: var(--surface-2);
-      border-color: #36363c;
-    }
-    .story-meta { min-width: 0; flex: 1; }
-    .story-title {
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--text);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .story-item.active .story-title { font-weight: 700; color: #fff; }
-    .story-sub { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
-    .story-acts { display: flex; gap: 2px; flex-shrink: 0; }
-    .story-act {
-      width: 26px; height: 26px;
-      border-radius: 7px;
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      font-size: 12px;
-      cursor: pointer;
-    }
-    .story-act:active { background: var(--surface-3); color: var(--text); }
-
-    .sb-foot {
-      padding: 9px 12px;
-      border-top: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 11px;
-      color: var(--muted);
-    }
-
-    /* Live Background Tracker Accordion */
-    .tracker-wrap {
-      display: none;
-      margin: 6px 10px 0;
-      background: var(--surface);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      border-radius: 12px;
-      overflow: hidden;
-      flex-shrink: 0;
-    }
-    .tracker-wrap.show { display: block; }
-    .tracker-head {
-      padding: 7px 10px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      cursor: pointer;
-      font-size: 11.5px;
-      font-weight: 600;
-    }
-    .tracker-head-left { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1; }
-    .spinner {
-      width: 12px; height: 12px;
-      border: 2px solid var(--border);
-      border-top-color: var(--accent);
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-      flex-shrink: 0;
-    }
-    .tracker-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--accent); }
-    .tracker-timer {
-      font-family: ui-monospace, monospace;
-      font-size: 10.5px;
-      color: #6ee7b7;
-      background: rgba(16, 185, 129, 0.14);
-      padding: 2px 6px;
-      border-radius: 99px;
-      flex-shrink: 0;
-    }
-    .tracker-body {
-      max-height: 130px;
-      overflow-y: auto;
-      border-top: 1px solid var(--border);
-      padding: 7px 10px;
-      font-size: 11px;
-      user-select: text;
-      -webkit-user-select: text;
-    }
-    .tracker-wrap.collapsed .tracker-body { display: none; }
-    .step-row { margin-bottom: 5px; line-height: 1.4; }
-    .step-row b { color: var(--text); }
-    .step-detail { color: var(--muted); padding-left: 8px; white-space: pre-wrap; word-break: break-word; }
-
-    /* Area Chat Utama — Maksimal Tinggi & Compact */
-    .chat-area {
-      flex: 1;
-      min-height: 0;
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-      padding: 12px 11px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      user-select: text;
-      -webkit-user-select: text;
-    }
-
-    .welcome-card {
-      margin: auto 0;
-      padding: 16px 14px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      text-align: center;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .welcome-logo {
-      width: 38px; height: 38px;
-      margin: 0 auto;
-      border-radius: 12px;
-      background: linear-gradient(135deg, var(--accent), var(--purple));
-      display: flex; align-items: center; justify-content: center;
-      font-size: 19px;
-    }
-    .welcome-steps {
-      text-align: left;
-      font-size: 12.5px;
-      color: var(--muted);
-      line-height: 1.55;
-      background: var(--bg);
-      padding: 10px 11px;
-      border-radius: 11px;
-      border: 1px solid var(--border);
-    }
-    .welcome-steps b { color: var(--text); }
-    .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
-    .quick-btn {
-      padding: 9px 8px;
-      border-radius: 11px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    /* Gelembung Pesan Gaya ChatGPT Mobile */
-    .msg-wrap {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      content-visibility: auto;
-      contain-intrinsic-size: 80px;
-    }
-    .msg-wrap.user { align-items: flex-end; }
-    .msg-wrap.assistant { align-items: flex-start; width: 100%; }
-
-    .msg-bubble {
-      font-size: clamp(13.5px, 3.7vw, 15px);
-      line-height: 1.56;
-      word-break: break-word;
-      user-select: text;
-      -webkit-user-select: text;
-    }
-    .msg-wrap.user .msg-bubble {
-      max-width: 86%;
-      background: var(--surface-3);
-      color: var(--text);
-      padding: 9px 13px;
-      border-radius: 18px;
-      border-bottom-right-radius: 5px;
-      white-space: pre-wrap;
-    }
-    .msg-wrap.assistant .msg-bubble { width: 100%; padding: 1px; }
-    .asst-head {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin-bottom: 5px;
-      font-size: 11.5px;
-      color: var(--muted);
-      font-weight: 600;
-    }
-    .asst-avatar {
-      width: 20px; height: 20px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, var(--accent), var(--purple));
-      display: inline-flex; align-items: center; justify-content: center;
-      font-size: 10px; color: #fff; flex-shrink: 0;
-    }
-
-    .msg-body p { margin-bottom: 8px; }
-    .msg-body p:last-child { margin-bottom: 0; }
-    .msg-body h1, .msg-body h2, .msg-body h3 { margin: 12px 0 5px; font-size: 14.5px; color: #fff; }
-    .msg-body ul, .msg-body ol { padding-left: 18px; margin: 6px 0; }
-    .msg-body li { margin-bottom: 3px; }
-    .msg-body code:not(pre code) {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      padding: 1px 4px;
-      border-radius: 5px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12px;
-      color: #7dd3fc;
-    }
-    .msg-body hr { border: none; border-top: 1px solid var(--border); margin: 10px 0; }
-
-    .code-box {
-      margin: 8px 0;
-      border-radius: 11px;
-      overflow: hidden;
-      border: 1px solid var(--border);
-      background: #08080a;
-    }
-    .code-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 5px 9px;
-      background: #1a1a1e;
-      border-bottom: 1px solid var(--border);
-      font-size: 11px;
-      color: var(--muted);
-    }
-    .code-copy-btn {
-      background: transparent;
-      border: 1px solid #3a3a42;
-      color: var(--text);
-      border-radius: 6px;
-      padding: 2px 7px;
-      font-size: 10.5px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .code-box pre {
-      margin: 0;
-      padding: 9px;
-      overflow-x: auto;
-      font-size: 12px;
-      line-height: 1.45;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      user-select: text;
-      -webkit-user-select: text;
-    }
-
-    .msg-actions { display: flex; align-items: center; gap: 6px; margin-top: 1px; }
-    .msg-act-btn {
-      background: transparent;
-      border: none;
-      color: var(--muted);
-      font-size: 11px;
-      font-weight: 600;
-      padding: 3px 6px;
-      border-radius: 7px;
-      cursor: pointer;
-    }
-    .msg-act-btn:active { background: var(--surface-2); color: var(--text); }
-    .msg-time { font-size: 10px; color: #666; }
-
-    /* Kartu Perubahan File */
-    .changes-card {
-      margin-top: 8px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      overflow: hidden;
-    }
-    .changes-head {
-      padding: 7px 10px;
-      background: var(--surface-2);
-      border-bottom: 1px solid var(--border);
-      font-size: 11.5px;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .change-item {
-      padding: 8px 10px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 7px;
-      font-size: 11.5px;
-    }
-    .change-item:last-child { border-bottom: none; }
-    .change-meta { min-width: 0; flex: 1; }
-    .change-path {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11.5px;
-      color: var(--text);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .change-stats { display: flex; gap: 5px; margin-top: 2px; font-size: 10.5px; flex-wrap: wrap; }
-    .stat-add { color: #34d399; font-weight: 700; }
-    .stat-del { color: #f87171; font-weight: 700; }
-    .stat-tag { color: var(--muted); }
-    .stat-tag.written { color: #6ee7b7; }
-    .change-btns { display: flex; gap: 4px; flex-shrink: 0; }
-    .mini-btn {
-      padding: 4px 8px;
-      border-radius: 7px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
-      font-size: 10.5px;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .mini-btn.primary { border-color: var(--accent); color: var(--accent); }
-    .mini-btn.green { border-color: var(--green); color: #6ee7b7; }
-
-    .upload-bar-wrap {
-      display: none;
-      padding: 6px 12px;
-      background: var(--surface);
-      border-top: 1px solid var(--border);
-      font-size: 11.5px;
-      flex-shrink: 0;
-    }
-    .upload-bar-wrap.show { display: block; }
-    .progress-track { height: 4px; background: var(--surface-3); border-radius: 99px; overflow: hidden; margin-top: 5px; }
-    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--green)); transition: width 0.15s linear; }
-
-    .alert-strip {
-      display: none;
-      margin: 0 10px 4px;
-      padding: 6px 10px;
-      border-radius: 10px;
-      background: rgba(245, 158, 11, 0.13);
-      border: 1px solid rgba(245, 158, 11, 0.4);
-      font-size: 11.5px;
-      color: #fde68a;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-    .alert-strip.show { display: flex; }
-
-    /* Composer Compact Mengambang */
-    .composer-wrap {
-      padding: 6px 10px calc(max(8px, env(safe-area-inset-bottom, 0px)) + var(--apk-bottom-extra));
-      background: var(--bg);
-      border-top: 1px solid rgba(255, 255, 255, 0.04);
-      flex-shrink: 0;
-    }
-    .composer-pill {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 23px;
-      padding: 5px 6px;
-      display: flex;
-      align-items: flex-end;
-      gap: 6px;
-    }
-    .plus-btn {
-      width: 33px; height: 33px;
-      border-radius: 50%;
-      border: none;
-      background: var(--surface-3);
-      color: var(--text);
-      font-size: 19px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-    textarea {
-      flex: 1;
-      background: transparent;
-      color: var(--text);
-      border: none;
-      padding: 6px 3px;
-      font-size: 14.5px;
-      line-height: 1.38;
-      resize: none;
-      max-height: 110px;
-      outline: none;
-      font-family: inherit;
-    }
-    textarea::placeholder { color: var(--muted); }
-    .send-btn {
-      width: 33px; height: 33px;
-      border-radius: 50%;
-      border: none;
-      background: #ffffff;
-      color: #0d0d0d;
-      font-size: 16px;
-      font-weight: 800;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-    .send-btn:disabled { opacity: 0.35; cursor: not-allowed; }
-
-    /* Modal & Bottom Sheet */
-    .modal-bg {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.74);
-      z-index: 80;
-      align-items: flex-end;
-      justify-content: center;
-      backdrop-filter: blur(2px);
-    }
-    .modal-bg.center { align-items: center; padding: 12px; }
-    .modal-bg.full { align-items: stretch; padding: 0; }
-    .modal-bg.open { display: flex; }
-
-    .sheet {
-      background: var(--surface);
-      border-top: 1px solid var(--border);
-      border-radius: 20px 20px 0 0;
-      width: 100%;
-      max-width: 580px;
-      padding: 12px 14px calc(16px + env(safe-area-inset-bottom, 0px) + var(--apk-bottom-extra));
-      max-height: 84%;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
-    }
-    .modal-bg.center .sheet {
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 15px;
-    }
-    .sheet-handle { width: 36px; height: 4px; border-radius: 99px; background: #404040; margin: 0 auto 4px; }
-    .sheet h3 { font-size: 15px; font-weight: 700; }
-
-    .menu-item {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 13px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
-      display: flex;
-      align-items: center;
-      gap: 11px;
-      text-align: left;
-      cursor: pointer;
-      font-family: inherit;
-    }
-    .menu-item.active { border-color: var(--green); }
-    .menu-ico { font-size: 18px; width: 24px; text-align: center; flex-shrink: 0; }
-    .menu-txt { flex: 1; min-width: 0; }
-    .menu-title { font-size: 13px; font-weight: 600; }
-    .menu-desc { font-size: 11px; color: var(--muted); margin-top: 2px; }
-
-    .field-lbl { font-size: 11.5px; color: var(--muted); margin-bottom: -4px; }
-    .field-inp {
-      width: 100%;
-      padding: 10px 11px;
-      border-radius: 11px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      font-size: 13.5px;
-      outline: none;
-    }
-    .toggle-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 9px 11px;
-      border-radius: 11px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      font-size: 12.5px;
-    }
-    .btn-row { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 2px; }
-    .btn {
-      padding: 9px 12px;
-      border-radius: 11px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
-      font-size: 12.5px;
-      font-weight: 600;
-      cursor: pointer;
-      flex: 1;
-      text-align: center;
-    }
-    .btn.primary { background: #ffffff; color: #0d0d0d; border-color: #ffffff; }
-    .btn.accent { background: linear-gradient(135deg, #0284c7, #7c3aed); color: #fff; border: none; }
-    .btn.danger { border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
-
-    .diag-box {
-      display: none;
-      padding: 9px 11px;
-      border-radius: 11px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      font-size: 11.5px;
-      line-height: 1.5;
-      white-space: pre-wrap;
-      word-break: break-word;
-      user-select: text;
-      -webkit-user-select: text;
-    }
-    .diag-box.show { display: block; }
-    .diag-box.ok { border-color: rgba(16, 185, 129, 0.55); color: #6ee7b7; }
-    .diag-box.err { border-color: rgba(239, 68, 68, 0.55); color: #fca5a5; }
-
-    /* QR Scanner View */
-    .qr-viewport {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 4 / 3;
-      max-height: 290px;
-      background: #050507;
-      border-radius: 14px;
-      overflow: hidden;
-      border: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .qr-viewport video { width: 100%; height: 100%; object-fit: cover; }
-    .qr-reticle {
-      position: absolute;
-      width: 180px;
-      height: 180px;
-      border: 2.5px solid var(--accent);
-      border-radius: 16px;
-      box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.42);
-      pointer-events: none;
-    }
-    .qr-status {
-      font-size: 12px;
-      color: var(--muted);
-      text-align: center;
-      min-height: 18px;
-    }
-
-    /* PANEL TERMINAL COLAB (FITUR TERPISAH DI SIDEBAR) */
-    .term-panel {
-      width: 100%;
-      max-width: 820px;
-      height: var(--app-h);
-      margin: 0 auto;
-      background: #07090d;
-      display: flex;
-      flex-direction: column;
-      padding-top: env(safe-area-inset-top, 0px);
-    }
-    .term-head {
-      padding: 8px 10px;
-      background: #11141c;
-      border-bottom: 1px solid #242b3a;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-    .term-title {
-      font-size: 13px;
-      font-weight: 700;
-      color: #38bdf8;
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-    }
-    .term-cwd {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 10.5px;
-      color: #6ee7b7;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .term-head-btns { display: flex; gap: 5px; flex-shrink: 0; }
-
-    .term-presets {
-      padding: 6px 10px;
-      background: #0c0f15;
-      border-bottom: 1px solid #1e2432;
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      scrollbar-width: none;
-      flex-shrink: 0;
-    }
-    .term-presets::-webkit-scrollbar { display: none; }
-    .term-chip {
-      padding: 4px 9px;
-      border-radius: 99px;
-      border: 1px solid #283145;
-      background: #141923;
-      color: #cbd5e1;
-      font-family: ui-monospace, monospace;
-      font-size: 11px;
-      white-space: nowrap;
-      cursor: pointer;
-    }
-    .term-chip:active { background: #1e293b; color: #38bdf8; }
-
-    .term-out {
-      flex: 1;
-      min-height: 0;
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-      padding: 10px 11px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12px;
-      line-height: 1.5;
-      color: #e2e8f0;
-      user-select: text;
-      -webkit-user-select: text;
-    }
-    .term-entry {
-      margin-bottom: 12px;
-      padding-bottom: 10px;
-      border-bottom: 1px dashed #1f2937;
-    }
-    .term-entry:last-child { border-bottom: none; }
-    .term-cmd-line {
-      color: #38bdf8;
-      font-weight: 700;
-      white-space: pre-wrap;
-      word-break: break-all;
-      margin-bottom: 4px;
-    }
-    .term-stdout { white-space: pre-wrap; word-break: break-word; color: #e2e8f0; }
-    .term-stderr { white-space: pre-wrap; word-break: break-word; color: #fca5a5; margin-top: 3px; }
-    .term-meta {
-      margin-top: 4px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 10.5px;
-      color: #64748b;
-    }
-    .term-exit-ok { color: #34d399; font-weight: 700; }
-    .term-exit-err { color: #f87171; font-weight: 700; }
-
-    .term-input-bar {
-      padding: 8px 10px calc(max(8px, env(safe-area-inset-bottom, 0px)) + var(--apk-bottom-extra));
-      background: #11141c;
-      border-top: 1px solid #242b3a;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-    .term-textarea {
-      width: 100%;
-      background: #05070a;
-      color: #f8fafc;
-      border: 1px solid #2c3548;
-      border-radius: 10px;
-      padding: 8px 10px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12.5px;
-      line-height: 1.4;
-      resize: none;
-      min-height: 40px;
-      max-height: 120px;
-      outline: none;
-    }
-    .term-input-actions {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-    }
-
-    .diff-box {
-      background: #070709;
-      border: 1px solid var(--border);
-      border-radius: 11px;
-      max-height: 50vh;
-      overflow: auto;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11.5px;
-      line-height: 1.48;
-      user-select: text;
-      -webkit-user-select: text;
-    }
-    .diff-line { padding: 1px 9px; white-space: pre; min-width: max-content; }
-    .diff-line.add { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; }
-    .diff-line.del { background: rgba(239, 68, 68, 0.16); color: #fca5a5; }
-    .diff-line.ctx { color: #8c8c96; }
-    .diff-line.sep { background: #141418; color: var(--accent); padding: 3px 9px; font-weight: 700; }
-
-    .toast {
-      position: fixed;
-      top: 52px;
-      left: 50%;
-      transform: translateX(-50%) translateY(-12px);
-      background: #262626;
-      color: #fff;
-      border: 1px solid #3f3f46;
-      padding: 7px 13px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s, transform 0.2s;
-      z-index: 95;
-      max-width: 90vw;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
-    }
-    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-
-    @keyframes blink { 50% { opacity: 0.35; } }
-    @keyframes spin { to { transform: rotate(360deg); } }
-  </style>
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.72); z-index: 50; display: none; align-items: center; justify-content: center; padding: 12px; }
+  .modal-bg.open { display: flex; }
+  .modal { width: 100%; max-width: 520px; max-height: 90dvh; overflow-y: auto; background: var(--bg-2); border: 1px solid var(--border); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+  .toast {
+    position: fixed; bottom: 68px; left: 50%; transform: translateX(-50%);
+    background: #16a34a; color: #fff; padding: 8px 14px; border-radius: 99px;
+    font-size: 12px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 99;
+  }
+  .toast.show { opacity: 1; }
+</style>
 </head>
 <body>
-
-  <!-- SIDEBAR KIRI (STORY CHAT + TERMINAL + QR SCANNER) -->
-  <div id="sidebarBackdrop" class="sidebar-backdrop" onclick="closeSidebar()"></div>
-  <aside id="sidebar" class="sidebar">
-    <div class="sb-head">
-      <div class="sb-brand">
-        <span class="sb-logo">⚡</span>
-        <span>Antigravity 4</span>
-      </div>
-      <button class="mini-btn" onclick="closeSidebar()">✕</button>
-    </div>
-
-    <button class="sb-new-btn" onclick="createNewChatThread(true)">
-      <span>✏️</span>
-      <span>Chat Baru</span>
-    </button>
-
-    <div class="sb-section-lbl">Fitur Khusus</div>
-    <div class="sb-tools">
-      <button class="sb-tool-btn featured" onclick="closeSidebar(); openTerminalModal();">
-        <span class="sb-tool-left"><span>💻</span><span>Terminal Colab</span></span>
-        <span class="sb-tool-tag">Bash</span>
-      </button>
-      <button class="sb-tool-btn" onclick="closeSidebar(); openQrScanner();">
-        <span class="sb-tool-left"><span>📷</span><span>Scan QR Server Colab</span></span>
-        <span class="sb-tool-tag">Auto</span>
-      </button>
-      <button class="sb-tool-btn" onclick="closeSidebar(); viewGeminiScreen();">
-        <span class="sb-tool-left"><span>📸</span><span>Intip Layar Gemini Web</span></span>
-      </button>
-      <button class="sb-tool-btn" onclick="closeSidebar(); openModal('cfgModal');">
-        <span class="sb-tool-left"><span>⚙️</span><span>Pengaturan Server &amp; APK</span></span>
-      </button>
-    </div>
-
-    <div class="sb-section-lbl" style="display:flex;justify-content:space-between;align-items:center;">
-      <span>Riwayat Chat (Story)</span>
-      <span id="storyCountLbl" style="font-weight:600;color:#737373;">0</span>
-    </div>
-    <div id="storyList" class="sb-stories"></div>
-
-    <div class="sb-foot">
-      <span id="sbServerLabel" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px;">Server: Belum diatur</span>
-      <button class="mini-btn" onclick="closeSidebar(); openModal('cfgModal');">Ubah</button>
-    </div>
-  </aside>
-
-  <!-- SHELL UTAMA COMPACT -->
-  <div class="app-shell">
-    <header class="topbar">
-      <div class="left-group">
-        <button class="menu-btn" onclick="openSidebar()" title="Menu & Story Chat">☰</button>
-        <button class="conn-dot-btn" onclick="openModal('cfgModal')" title="Status Server Colab">
-          <span id="connDot" class="dot"></span>
-          <span id="connTxt">Server</span>
-        </button>
-      </div>
-
-      <div class="title-wrap" onclick="openModal('cfgModal')">
-        <div id="activeChatTitle" class="title-main">Antigravity 4</div>
-        <div id="brainStatus" class="title-sub">Menunggu Server...</div>
-      </div>
-
-      <div class="top-actions">
-        <button id="wakeBtn" class="icon-btn" onclick="toggleWakeLock()" title="Layar Tetap Nyala">☀️</button>
-        <button class="icon-btn" onclick="openQrScanner()" title="Scan QR Server Colab">📷</button>
-        <button id="changesBtn" class="icon-btn" onclick="openChangesDrawer()" title="Perubahan File">
-          📁
-          <span id="changesBadge" class="badge-cnt">0</span>
-        </button>
-      </div>
-    </header>
-
-    <div class="micro-strip">
-      <span id="folderChip" class="chip-mini" onclick="bindOrRestorePhoneFolder()">📂 <b>Pilih Folder HP</b></span>
-      <span id="wakeChip" class="chip-mini" onclick="toggleWakeLock()">💡 <b>Layar Normal</b></span>
-      <span class="chip-mini" onclick="openTerminalModal()">💻 <b>Terminal</b></span>
-    </div>
-
-    <!-- Live Background Execution Tracker -->
-    <div id="loopTracker" class="tracker-wrap">
-      <div class="tracker-head" onclick="toggleTrackerBody()">
-        <div class="tracker-head-left">
-          <span class="spinner"></span>
-          <span id="trackerSummary" class="tracker-title">Berjalan di background Colab...</span>
+<div class="app">
+  <header class="topbar">
+    <div class="brand-wrap">
+      <div class="logo-pill">AG</div>
+      <div class="brand-info">
+        <div class="brand-row">
+          <span id="statusDot" class="status-dot"></span>
+          <span id="projTitle">wagu</span>
         </div>
-        <span id="trackerTimer" class="tracker-timer">00:00</span>
-        <button class="mini-btn" type="button" onclick="event.stopPropagation(); copyTrackerLog();" title="Salin log">📋</button>
-        <span id="trackerChevron" style="font-size:10px;color:var(--muted);">▼</span>
+        <div id="telemetryBar" class="sub-meta">Colab belum terhubung • Ketuk ⚙️ untuk isi Tunnel URL</div>
       </div>
-      <div id="trackerBody" class="tracker-body"></div>
     </div>
-
-    <!-- Area Chat Utama -->
-    <main id="chatArea" class="chat-area"></main>
-
-    <!-- Progress Upload -->
-    <div id="uploadWrap" class="upload-bar-wrap">
-      <div id="uploadLabel">Mengunggah...</div>
-      <div class="progress-track"><div id="uploadFill" class="progress-fill"></div></div>
+    <div class="top-actions">
+      <button id="autoApplyBtn" class="btn xs active-toggle" onclick="toggleAutoApply()">⚡ Auto-Timpa</button>
+      <button id="wakeBtn" class="btn xs" onclick="toggleWakeLock()">☀️ Layar</button>
+      <button class="btn xs" onclick="openSettings()">⚙️</button>
     </div>
+  </header>
 
-    <!-- Banner Sesi -->
-    <div id="sessionAlert" class="alert-strip">
-      <span>🔑 <b>gemini_session.json</b> belum terpasang</span>
-      <label class="mini-btn primary" style="cursor:pointer;">
-        Upload
-        <input id="quickSessionInput" type="file" accept=".json" style="display:none" />
-      </label>
-    </div>
-
-    <input id="bigFileInput" type="file" multiple style="display:none" />
-    <input id="folderInput" type="file" webkitdirectory directory multiple style="display:none" />
-    <input id="sessionFileInput" type="file" accept=".json" style="display:none" />
-    <input id="qrImageInput" type="file" accept="image/*" style="display:none" />
-
-    <!-- Composer Compact -->
-    <footer class="composer-wrap">
-      <div class="composer-pill">
-        <button class="plus-btn" onclick="openModal('toolsSheet')" title="Menu File & Alat">+</button>
-        <textarea id="promptBox" rows="1" placeholder="Tanyakan atau perintahkan Neon 4 High..."></textarea>
-        <button id="sendBtn" class="send-btn" onclick="dispatchAutonomousGoal()" title="Kirim">↑</button>
-      </div>
-    </footer>
-  </div>
-
-  <div id="toast" class="toast"></div>
-
-  <!-- MODAL TERMINAL COLAB TERPISAH (DARI SIDEBAR) -->
-  <div id="termModal" class="modal-bg full">
-    <div class="term-panel">
-      <div class="term-head">
-        <div class="term-title">
-          <span>💻 Terminal Colab</span>
-          <span id="termCwdLbl" class="term-cwd">/content/workspace</span>
-        </div>
-        <div class="term-head-btns">
-          <button class="mini-btn green" onclick="copyTerminalLog()">📋 Copy Log</button>
-          <button class="mini-btn" onclick="clearTerminalLog()">🧹 Clear</button>
-          <button class="mini-btn" onclick="closeModal('termModal')">✕</button>
+  <main class="main">
+    <!-- 1. AUTONOMOUS AGENT -->
+    <section id="pane-agent" class="pane active">
+      <div class="agent-banner">
+        <span id="diskModePill" class="pill">💾 Storage Proyek Lokal</span>
+        <div style="display:flex;gap:5px;">
+          <button class="btn xs cyan" onclick="mountLocalFolder()">📂 Buka Folder HP</button>
+          <button class="btn xs" onclick="pullFromColabWorkspace()">⬇️ Tarik Colab</button>
+          <button class="btn xs" onclick="checkColabStatus()">🔄 T4</button>
         </div>
       </div>
 
-      <div class="term-presets">
-        <button class="term-chip" onclick="runQuickCmd('nvidia-smi')">nvidia-smi</button>
-        <button class="term-chip" onclick="runQuickCmd('ls -la')">ls -la</button>
-        <button class="term-chip" onclick="runQuickCmd('tail -n 30 /content/server.log')">server.log</button>
-        <button class="term-chip" onclick="runQuickCmd('tail -n 25 /content/llama_worker.log')">gpu.log</button>
-        <button class="term-chip" onclick="runQuickCmd('curl -s http://127.0.0.1:8000/health')">health</button>
-        <button class="term-chip" onclick="runQuickCmd('df -h /content')">disk</button>
-      </div>
+      <div id="chatStream"></div>
 
-      <div id="termOutput" class="term-out"></div>
-
-      <div class="term-input-bar">
-        <textarea id="termInput" class="term-textarea" rows="2" placeholder="Ketik atau paste perintah / skrip bash Colab di sini..."></textarea>
-        <div class="term-input-actions">
-          <button class="btn" style="flex:0 0 auto;padding:8px 12px;" onclick="pasteToTerminal()">📋 Paste</button>
-          <button class="btn" style="flex:0 0 auto;padding:8px 10px;" onclick="copyTerminalLog()">📄 Copy Log</button>
-          <button id="termRunBtn" class="btn accent" style="padding:8px 14px;" onclick="runTerminalCommand()">▶ Jalankan</button>
+      <div class="composer-box">
+        <div class="composer-meta">
+          <span id="ctxInfo">Autonomous Agent • Git + NDK 32/64 + Browser + Search</span>
+          <div style="display:flex;gap:5px;">
+            <button class="btn xs" onclick="document.getElementById('uploadZipColab').click()">📎 Upload File/ZIP</button>
+            <button class="btn xs" onclick="newChatSession()">🗑️ Chat Baru</button>
+          </div>
+          <input id="uploadZipColab" type="file" hidden onchange="uploadToColab(this)" />
+        </div>
+        <div class="composer-row">
+          <textarea id="promptInput" rows="1" placeholder="Contoh: Audit build_termux.mk, perbaiki radar 32-bit, build 32 & 64-bit, audit ELF & commit git..."></textarea>
+          <button id="sendBtn" class="btn primary" onclick="handleSendOrStop()">Jalankan</button>
         </div>
       </div>
+    </section>
+
+    <!-- 2. FILES & PROJECTS -->
+    <section id="pane-files" class="pane">
+      <div class="toolbar">
+        <div class="row">
+          <select id="projectSelect" style="flex:1;" onchange="switchProject(this.value)"></select>
+          <button class="btn sm primary" onclick="createProject()">➕ Proyek</button>
+          <button class="btn sm danger" onclick="deleteCurrentProject()">🗑️</button>
+        </div>
+        <div class="row">
+          <button class="btn sm cyan" onclick="mountLocalFolder()">📂 Buka Folder HP</button>
+          <button class="btn sm" onclick="pushToColabWorkspace()">⬆️ Kirim ke Colab</button>
+          <button class="btn sm" onclick="pullFromColabWorkspace()">⬇️ Tarik dari Colab</button>
+          <button class="btn sm" onclick="exportProjectZip()">📦 Ekspor ZIP</button>
+        </div>
+        <div class="row">
+          <button class="btn sm" onclick="createNewFile()">📄 File Baru</button>
+          <button class="btn sm" onclick="document.getElementById('folderImportInput').click()">📥 Impor Folder</button>
+          <button class="btn sm" onclick="syncToDrive5TB()">☁️ Backup Drive 5 TB</button>
+          <input id="folderImportInput" type="file" webkitdirectory directory multiple hidden onchange="importFolderFallback(this)" />
+        </div>
+      </div>
+      <div id="fileTree" class="tree-scroll"></div>
+    </section>
+
+    <!-- 3. EDITOR -->
+    <section id="pane-editor" class="pane">
+      <div id="editorTabs" class="editor-tabs"></div>
+      <div class="ed-bar">
+        <span id="edPathLabel" style="font-family:monospace;font-size:11.5px;color:var(--cyan);">Pilih file di tab File</span>
+        <div style="display:flex;gap:5px;">
+          <button class="btn xs" onclick="copyText(document.getElementById('codeEditor').value)">📋 Salin</button>
+          <button class="btn xs" onclick="undoLastOverwrite()">↩️ Undo</button>
+          <button class="btn xs ok" onclick="saveEditorNow()">💾 Simpan & Sync</button>
+        </div>
+      </div>
+      <textarea id="codeEditor" spellcheck="false"></textarea>
+    </section>
+
+    <!-- 4. LOG AKTIVITAS -->
+    <section id="pane-logs" class="pane">
+      <div class="toolbar">
+        <div class="row">
+          <button class="btn sm" onclick="syncToDrive5TB()">☁️ Backup Drive 5 TB</button>
+          <button class="btn sm" onclick="copyText(document.getElementById('terminalOutput').textContent)">📋 Salin Log</button>
+          <button class="btn sm" onclick="clearTerminal()">🧹 Bersihkan</button>
+        </div>
+      </div>
+      <div class="term-wrap">
+        <div id="terminalOutput">[Antigravity Autonomous IDE] Siap.\n• Hubungkan Tunnel URL Colab di ⚙️.\n• Upload proyek .zip atau taruh folder proyek di Drive/Colab_AI_Studio/projects/wagu.</div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <div class="nav-item active" data-pane="agent" onclick="switchPane('agent')"><span>✨</span><span>Agent</span></div>
+    <div class="nav-item" data-pane="files" onclick="switchPane('files')"><span>📁</span><span>File (<span id="navFileCount">0</span>)</span></div>
+    <div class="nav-item" data-pane="editor" onclick="switchPane('editor')"><span>📝</span><span>Editor</span></div>
+    <div class="nav-item" data-pane="logs" onclick="switchPane('logs')"><span>⚡</span><span>Log</span></div>
+  </nav>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div id="settingsModal" class="modal-bg" onclick="if(event.target===this) closeSettings()">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong>⚙️ Koneksi & Pengaturan Agent</strong>
+      <button class="btn xs" onclick="closeSettings()">✕ Tutup</button>
+    </div>
+    <div class="field">
+      <span>Cloudflared Tunnel URL (dari Colab)</span>
+      <input id="cfgUrl" class="inp" placeholder="https://xxxx.trycloudflare.com" />
+    </div>
+    <div class="field">
+      <span>API Token (opsional)</span>
+      <input id="cfgToken" class="inp" type="password" placeholder="Kosongkan jika tanpa token" />
+    </div>
+    <div class="row">
+      <div class="field" style="flex:1;">
+        <span>Maks. Langkah Otonom / Perintah</span>
+        <input id="cfgSteps" class="inp" type="number" min="5" max="50" value="35" />
+      </div>
+      <div class="field" style="flex:1;">
+        <span>Temperature</span>
+        <input id="cfgTemp" class="inp" type="number" step="0.1" min="0" max="1.2" value="0.2" />
+      </div>
+    </div>
+    <div class="field">
+      <span>Aturan Tambahan Proyek (opsional, misal hygiene check / standar rilis)</span>
+      <textarea id="cfgExtra" class="cfg-ta" rows="4" placeholder="Contoh: Wajib audit ELF Android 8-17, pastikan ukuran < 2.0 MB, tanpa forbidden strings, commit git per batch."></textarea>
+    </div>
+    <div class="row" style="justify-content:flex-end;">
+      <button class="btn primary" onclick="saveSettings()">Simpan & Tes Koneksi</button>
     </div>
   </div>
+</div>
 
-  <!-- MODAL SCAN QR COLAB -->
-  <div id="qrModal" class="modal-bg center" onclick="if(event.target===this) closeQrScanner()">
-    <div class="sheet">
-      <div style="display:flex;align-items:center;justify-content:space-between;">
-        <h3>📷 Scan QR Server Colab</h3>
-        <button class="mini-btn" onclick="closeQrScanner()">✕</button>
-      </div>
-      <div class="qr-viewport">
-        <video id="qrVideo" playsinline muted></video>
-        <div class="qr-reticle"></div>
-        <canvas id="qrCanvas" style="display:none;"></canvas>
-      </div>
-      <div id="qrStatus" class="qr-status">Arahkan kamera ke QR Code yang tampil di Colab...</div>
-      <div class="btn-row">
-        <button class="btn primary" onclick="$('qrImageInput').click()">🖼️ Scan dari Galeri/Screenshot</button>
-        <button class="btn" onclick="closeQrScanner(); openModal('cfgModal');">⌨️ Input Manual</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Bottom Sheet Menu (+) -->
-  <div id="toolsSheet" class="modal-bg" onclick="if(event.target===this) closeModal('toolsSheet')">
-    <div class="sheet">
-      <div class="sheet-handle"></div>
-      <h3>Alat &amp; Workspace</h3>
-
-      <button id="menuFolderBtn" class="menu-item" onclick="closeModal('toolsSheet'); bindOrRestorePhoneFolder(true);">
-        <span class="menu-ico">📱</span>
-        <div class="menu-txt">
-          <div class="menu-title">Pilih &amp; Sinkron Folder HP (Edit Langsung)</div>
-          <div id="menuFolderDesc" class="menu-desc">Pilih folder proyek di HP agar file bisa dibaca &amp; diubah otomatis.</div>
-        </div>
-      </button>
-
-      <button class="menu-item" onclick="closeModal('toolsSheet'); $('folderInput').click();">
-        <span class="menu-ico">📂</span>
-        <div class="menu-txt">
-          <div class="menu-title">Upload 1 Folder Proyek (Mode Kompatibel)</div>
-          <div class="menu-desc">Unggah folder ke Colab + hitung perubahan (diff) di server.</div>
-        </div>
-      </button>
-
-      <button class="menu-item" onclick="closeModal('toolsSheet'); $('bigFileInput').click();">
-        <span class="menu-ico">⬆️</span>
-        <div class="menu-txt">
-          <div class="menu-title">Upload File (&gt;1MB – 500MB)</div>
-          <div class="menu-desc">Kirim file satuan atau biner besar via chunk stream otomatis.</div>
-        </div>
-      </button>
-
-      <button id="menuSessBtn" class="menu-item" onclick="closeModal('toolsSheet'); $('sessionFileInput').click();">
-        <span class="menu-ico">🔑</span>
-        <div class="menu-txt">
-          <div class="menu-title">Upload gemini_session.json</div>
-          <div id="menuSessDesc" class="menu-desc">Pasang cookie sesi Gemini Web ke server Colab.</div>
-        </div>
-      </button>
-
-      <button class="menu-item" onclick="closeModal('toolsSheet'); triggerManualCompact();">
-        <span class="menu-ico">🗜️</span>
-        <div class="menu-txt">
-          <div class="menu-title">Lihat &amp; Padatkan Memori Proyek</div>
-          <div class="menu-desc">Ringkas konteks proyek agar tetap hemat memori &amp; akurat.</div>
-        </div>
-      </button>
-
-      <button class="menu-item" onclick="closeModal('toolsSheet'); openTerminalModal();">
-        <span class="menu-ico">💻</span>
-        <div class="menu-txt">
-          <div class="menu-title">Buka Terminal Colab</div>
-          <div class="menu-desc">Tempel &amp; jalankan perintah bash langsung di server Colab.</div>
-        </div>
-      </button>
-    </div>
-  </div>
-
-  <!-- Modal Pengaturan Server + Mode Safe APK -->
-  <div id="cfgModal" class="modal-bg center" onclick="if(event.target===this) closeModal('cfgModal')">
-    <div class="sheet">
-      <h3>⚙️ Server Colab &amp; Tampilan APK</h3>
-      <label class="field-lbl">URL Tunnel Colab (bisa juga lewat Scan QR):</label>
-      <div style="display:flex;gap:6px;">
-        <input id="serverUrlInp" class="field-inp" style="flex:1;" type="url" inputmode="url" placeholder="https://xxxx.trycloudflare.com" />
-        <button class="btn accent" style="flex:0 0 auto;padding:0 12px;" onclick="closeModal('cfgModal'); openQrScanner();">📷 QR</button>
-      </div>
-      <label class="field-lbl">ID Sesi Chat Aktif:</label>
-      <input id="sessionIdInp" class="field-inp" />
-
-      <div class="toggle-row">
-        <div>
-          <div style="font-weight:600;">📱 Jarak Aman Bawah APK</div>
-          <div style="font-size:11px;color:var(--muted);">Aktifkan jika kotak ketik tertutup tombol navigasi HP</div>
-        </div>
-        <button id="safePadBtn" class="mini-btn" type="button" onclick="toggleApkSafePad()">Mati</button>
-      </div>
-
-      <div id="connDiag" class="diag-box"></div>
-      <div class="btn-row">
-        <button class="btn primary" onclick="saveServerConfig()">💾 Simpan &amp; Sambung</button>
-        <button class="btn" onclick="testServerConnection()">🔎 Tes Koneksi</button>
-      </div>
-      <button class="btn" onclick="closeModal('cfgModal')">Tutup</button>
-    </div>
-  </div>
-
-  <!-- Modal Intip Layar Gemini -->
-  <div id="screenModal" class="modal-bg center" onclick="if(event.target===this) closeModal('screenModal')">
-    <div class="sheet">
-      <h3>📸 Live Layar Gemini Web di Colab</h3>
-      <img id="screenImg" style="width:100%;border-radius:11px;border:1px solid var(--border);min-height:120px;background:#070709;" alt="Belum ada tangkapan layar" />
-      <div class="btn-row">
-        <button class="btn primary" onclick="refreshGeminiScreen()">🔄 Segarkan</button>
-        <button class="btn" onclick="closeModal('screenModal')">Tutup</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal Daftar Perubahan File -->
-  <div id="changesModal" class="modal-bg" onclick="if(event.target===this) closeModal('changesModal')">
-    <div class="sheet">
-      <div class="sheet-handle"></div>
-      <div style="display:flex;align-items:center;justify-content:space-between;">
-        <h3>📁 Perubahan File Proyek</h3>
-        <button class="mini-btn primary" onclick="resyncLastModified()">🔄 Terapkan ke HP</button>
-      </div>
-      <div id="changesDrawerList" style="display:flex;flex-direction:column;gap:8px;"></div>
-      <button class="btn" onclick="closeModal('changesModal')">Tutup</button>
-    </div>
-  </div>
-
-  <!-- Modal Diff Viewer -->
-  <div id="diffModal" class="modal-bg center" onclick="if(event.target===this) closeModal('diffModal')">
-    <div class="sheet" style="max-width:680px;">
-      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
-        <div style="min-width:0;">
-          <h3 id="diffFileTitle" style="font-family:ui-monospace,monospace;font-size:13px;word-break:break-all;">-</h3>
-          <div id="diffFileMeta" style="font-size:11px;color:var(--muted);margin-top:2px;">-</div>
-        </div>
-        <button class="mini-btn" onclick="closeModal('diffModal')">✕</button>
-      </div>
-      <div id="diffContent" class="diff-box"></div>
-      <div class="btn-row">
-        <button class="btn primary" onclick="copyCurrentDiffNewCode()">📋 Salin File Baru</button>
-        <button class="btn" onclick="copyCurrentDiffPatch()">📋 Salin Diff</button>
-        <button class="btn" onclick="downloadCurrentDiffFile()">⬇️ Unduh</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal Memori Kompak -->
-  <div id="memModal" class="modal-bg center" onclick="if(event.target===this) closeModal('memModal')">
-    <div class="sheet">
-      <h3>🗜️ Memori Proyek Kompak</h3>
-      <div id="memBody" style="background:var(--bg);border:1px solid var(--border);border-radius:11px;padding:11px;font-size:12.5px;line-height:1.5;max-height:50vh;overflow-y:auto;white-space:pre-wrap;user-select:text;-webkit-user-select:text;"></div>
-      <div class="btn-row">
-        <button class="btn primary" onclick="copyText($('memBody').textContent, 'Memori disalin!')">📋 Salin Memori</button>
-        <button class="btn" onclick="closeModal('memModal')">Tutup</button>
-      </div>
-    </div>
-  </div>
+<div id="toast" class="toast"></div>
 
 <script>
-  const $ = (id) => document.getElementById(id);
-  const DOM = {
-    sidebar: $('sidebar'),
-    sidebarBackdrop: $('sidebarBackdrop'),
-    storyList: $('storyList'),
-    storyCountLbl: $('storyCountLbl'),
-    sbServerLabel: $('sbServerLabel'),
-    activeChatTitle: $('activeChatTitle'),
-    serverUrlInp: $('serverUrlInp'),
-    sessionIdInp: $('sessionIdInp'),
-    safePadBtn: $('safePadBtn'),
-    connDiag: $('connDiag'),
-    connDot: $('connDot'),
-    connTxt: $('connTxt'),
-    brainStatus: $('brainStatus'),
-    folderChip: $('folderChip'),
-    wakeBtn: $('wakeBtn'),
-    wakeChip: $('wakeChip'),
-    changesBadge: $('changesBadge'),
-    loopTracker: $('loopTracker'),
-    trackerSummary: $('trackerSummary'),
-    trackerTimer: $('trackerTimer'),
-    trackerBody: $('trackerBody'),
-    trackerChevron: $('trackerChevron'),
-    chatArea: $('chatArea'),
-    uploadWrap: $('uploadWrap'),
-    uploadLabel: $('uploadLabel'),
-    uploadFill: $('uploadFill'),
-    sessionAlert: $('sessionAlert'),
-    promptBox: $('promptBox'),
-    sendBtn: $('sendBtn'),
-    screenImg: $('screenImg'),
-    menuFolderBtn: $('menuFolderBtn'),
-    menuFolderDesc: $('menuFolderDesc'),
-    menuSessBtn: $('menuSessBtn'),
-    menuSessDesc: $('menuSessDesc'),
-    termOutput: $('termOutput'),
-    termInput: $('termInput'),
-    termCwdLbl: $('termCwdLbl'),
-    termRunBtn: $('termRunBtn'),
-    qrVideo: $('qrVideo'),
-    qrCanvas: $('qrCanvas'),
-    qrStatus: $('qrStatus'),
-    toast: $('toast')
-  };
+const state = {
+  cfg: { url: "", token: "", maxSteps: 35, temp: 0.2, autoApply: true, extra: "" },
+  projects: {},
+  currentProjId: null,
+  dirHandle: null,
+  openTabs: [],
+  activeFile: null,
+  undoStack: [],
+  isRunning: false,
+  abortCtrl: null,
+  wakeLock: null,
+  wakeOn: false
+};
 
-  // ========================
-  // VIEWPORT DINAMIS ANTI OVER-FULLSCREEN
-  // ========================
-  function syncViewportHeight() {
-    const vv = window.visualViewport;
-    const h = vv ? Math.floor(vv.height) : window.innerHeight;
-    document.documentElement.style.setProperty('--app-h', h + 'px');
+/* --- IndexedDB --- */
+let dbP = null;
+function openDB() {
+  if (dbP) return dbP;
+  dbP = new Promise((res, rej) => {
+    const r = indexedDB.open("AntigravityAgentIDE_v3", 1);
+    r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains("kv")) r.result.createObjectStore("kv"); };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+  return dbP;
+}
+const dbGet = async (k) => new Promise(async (res, rej) => {
+  const tx = (await openDB()).transaction("kv", "readonly").objectStore("kv").get(k);
+  tx.onsuccess = () => res(tx.result); tx.onerror = () => rej(tx.error);
+});
+const dbSet = async (k, v) => new Promise(async (res, rej) => {
+  const tx = (await openDB()).transaction("kv", "readwrite");
+  tx.objectStore("kv").put(v, k);
+  tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error);
+});
+
+const curProj = () => state.projects[state.currentProjId];
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg; el.classList.add("show");
+  clearTimeout(window._t); window._t = setTimeout(() => el.classList.remove("show"), 2300);
+}
+function logTerm(msg) {
+  const box = document.getElementById("terminalOutput");
+  box.textContent += `\n[${new Date().toLocaleTimeString("id-ID",{hour12:false})}] ${msg}`;
+  box.scrollTop = box.scrollHeight;
+}
+function clearTerminal() { document.getElementById("terminalOutput").textContent = "[Log dibersihkan]"; }
+function copyText(txt) {
+  if (!txt) return;
+  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(txt).then(() => toast("Disalin!"));
+  else { const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); toast("Disalin!"); }
+}
+const esc = (s) => String(s || "").replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+function authHeaders(extra = {}) { const h = { ...extra }; if (state.cfg.token) h["Authorization"] = "Bearer " + state.cfg.token; return h; }
+
+async function saveAllState() {
+  await dbSet("cfg", state.cfg);
+  await dbSet("projects", state.projects);
+  await dbSet("currentProjId", state.currentProjId);
+}
+
+function switchPane(name) {
+  if (state.activeFile && curProj()?.files[state.activeFile]) {
+    curProj().files[state.activeFile].content = document.getElementById("codeEditor").value;
+    saveAllState();
   }
-  syncViewportHeight();
-  window.addEventListener('resize', syncViewportHeight);
-  if (window.visualViewport) {
-    window.visualViewport.addEventListener('resize', syncViewportHeight);
-    window.visualViewport.addEventListener('scroll', syncViewportHeight);
-  }
+  document.querySelectorAll(".pane").forEach(p => p.classList.toggle("active", p.id === "pane-" + name));
+  document.querySelectorAll(".nav-item").forEach(n => n.classList.toggle("active", n.dataset.pane === name));
+}
 
-  function applyApkSafePad() {
-    const on = localStorage.getItem('ag_apk_safe_pad') === '1';
-    document.documentElement.style.setProperty('--apk-bottom-extra', on ? '18px' : '0px');
-    DOM.safePadBtn.textContent = on ? 'Aktif (+18px)' : 'Mati';
-    DOM.safePadBtn.classList.toggle('primary', on);
-  }
-  function toggleApkSafePad() {
-    const next = localStorage.getItem('ag_apk_safe_pad') === '1' ? '0' : '1';
-    safeStorageSet('ag_apk_safe_pad', next);
-    applyApkSafePad();
-    showToast(next === '1' ? '📱 Jarak aman bawah APK aktif' : '📱 Jarak bawah normal');
-  }
+async function toggleWakeLock() {
+  state.wakeOn = !state.wakeOn;
+  document.getElementById("wakeBtn").classList.toggle("active-toggle", state.wakeOn);
+  try {
+    if (state.wakeOn && "wakeLock" in navigator) state.wakeLock = await navigator.wakeLock.request("screen");
+    else if (state.wakeLock) { await state.wakeLock.release(); state.wakeLock = null; }
+  } catch (e) {}
+  toast(state.wakeOn ? "Layar tetap menyala" : "Mode layar normal");
+}
+function toggleAutoApply() {
+  state.cfg.autoApply = !state.cfg.autoApply;
+  document.getElementById("autoApplyBtn").classList.toggle("active-toggle", state.cfg.autoApply);
+  saveAllState();
+  toast(state.cfg.autoApply ? "Auto-Timpa disk HP AKTIF" : "Auto-Timpa NONAKTIF");
+}
 
-  const IGNORED_DIRS = /(^|\/)(\.git|node_modules|__pycache__|\.venv|dist|build|build_termux|third_party|plugin-sdk-sa|\.next|\.cache)(\/|$)/;
-  const CHUNK_SIZE = 2 * 1024 * 1024;
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-  function escHtml(str) {
-    return String(str ?? '').replace(/[&<>"']/g, (c) => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    }[c]));
-  }
-
-  function cleanServerUrl(raw) {
-    let s = String(raw || '').trim();
-    if (!s) return '';
-    const m = s.match(/https?:\/\/[^\s<>"'`]+/i);
-    if (m) s = m[0];
-    else if (!/^https?:\/\//i.test(s)) s = 'https://' + s.replace(/^\/+/, '');
-    try {
-      const u = new URL(s);
-      if (location.protocol === 'https:' && u.protocol === 'http:') u.protocol = 'https:';
-      return u.origin;
-    } catch (_) {
-      return s.replace(/\/+$/, '');
-    }
-  }
-
-  let toastTimer = null;
-  function showToast(msg, ms = 2400) {
-    DOM.toast.textContent = msg;
-    DOM.toast.classList.add('show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => DOM.toast.classList.remove('show'), ms);
-  }
-
-  async function copyText(text, successMsg = 'Teks disalin!') {
-    const val = String(text ?? '');
-    let ok = false;
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(val);
-        ok = true;
-      }
-    } catch (_) {}
-    if (!ok) {
-      const ta = document.createElement('textarea');
-      ta.value = val;
-      ta.setAttribute('readonly', '');
-      ta.style.position = 'fixed';
-      ta.style.top = '-9999px';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.focus();
-      ta.select();
-      try { ok = document.execCommand('copy'); } catch (_) {}
-      ta.remove();
-    }
-    showToast(ok ? ('✅ ' + successMsg) : '⚠️ Gagal salin otomatis, blok manual teksnya.');
-    return ok;
-  }
-
-  function safeStorageSet(key, val) {
-    try {
-      localStorage.setItem(key, val);
-    } catch (_) {
-      // Jika storage penuh, pangkas riwayat chat terlama
-      if (key === 'ag_threads_v1' && Array.isArray(STATE.threads) && STATE.threads.length > 1) {
-        try {
-          const trimmed = STATE.threads.slice(0, 10).map((t) => ({
-            ...t,
-            history: (t.history || []).slice(-12)
-          }));
-          localStorage.setItem(key, JSON.stringify(trimmed));
-        } catch (__) {}
-      }
-    }
-  }
-
-  function safeJsonParse(raw, fallback) {
-    try { return JSON.parse(raw); } catch (_) { return fallback; }
-  }
-
-  const IDB_STORE = {
-    open() {
-      return new Promise((resolve, reject) => {
-        if (!('indexedDB' in window)) return reject();
-        const req = indexedDB.open('ag_workspace_db', 1);
-        req.onupgradeneeded = () => req.result.createObjectStore('handles');
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject();
-      });
-    },
-    async saveDir(handle) {
-      try {
-        const db = await this.open();
-        db.transaction('handles', 'readwrite').objectStore('handles').put(handle, 'phone_dir');
-      } catch (_) {}
-    },
-    async loadDir() {
-      try {
-        const db = await this.open();
-        return await new Promise((resolve) => {
-          const req = db.transaction('handles', 'readonly').objectStore('handles').get('phone_dir');
-          req.onsuccess = () => resolve(req.result || null);
-          req.onerror = () => resolve(null);
-        });
-      } catch (_) { return null; }
-    }
-  };
-
-  async function fetchWithTimeout(url, opts = {}, timeoutMs = 15000, externalCtrl = null) {
-    const ctrl = externalCtrl || new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-    try {
-      return await fetch(url, { cache: 'no-store', mode: 'cors', ...opts, signal: ctrl.signal });
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-
-  async function fetchJsonSafe(url, opts = {}, timeoutMs = 12000, externalCtrl = null) {
-    const res = await fetchWithTimeout(url, opts, timeoutMs, externalCtrl);
-    const text = await res.text();
-    if (!res.ok) throw new Error(`HTTP ${res.status} (${res.statusText || 'Error'})`);
-    try {
-      return JSON.parse(text);
-    } catch (_) {
-      if (!opts._retriedBypass && /<html|<!doctype/i.test(text)) {
-        return fetchJsonSafe(url, {
-          ...opts,
-          _retriedBypass: true,
-          headers: { ...(opts.headers || {}), 'X-Pinggy-No-Screen': 'true', 'bypass-tunnel-reminder': 'true' }
-        }, timeoutMs, externalCtrl);
-      }
-      throw new Error('Respons bukan JSON (terhalang layar tunnel / salah URL)');
-    }
-  }
-
-  function describeFetchError(err) {
-    if (!err) return 'Koneksi gagal';
-    if (err.name === 'AbortError') return 'Timeout — server tidak merespons';
-    const msg = String(err.message || err);
-    if (/failed to fetch|networkerror|load failed/i.test(msg)) {
-      return 'Diblokir DNS/CORS/SSL WebView (cek URL atau buka di Chrome Android)';
-    }
-    return msg;
-  }
-
-  // ========================
-  // MANAJEMEN STORY CHAT (MULTI-THREAD ALA CHATGPT)
-  // ========================
-  function loadInitialThreads() {
-    let threads = safeJsonParse(localStorage.getItem('ag_threads_v1') || 'null', null);
-    if (Array.isArray(threads) && threads.length) return threads;
-
-    // Migrasi otomatis dari sesi tunggal versi lama
-    const oldSid = localStorage.getItem('ag_pinned_sid') || ('chat-' + Math.random().toString(36).slice(2, 9));
-    const oldHist = safeJsonParse(localStorage.getItem('ag_history_cache') || '[]', []);
-    const oldMem = localStorage.getItem('ag_memory_backup') || '';
-    const firstUser = oldHist.find((m) => m.role === 'user');
-    return [{
-      id: oldSid,
-      title: firstUser ? makeThreadTitle(firstUser.content) : 'Chat Baru',
-      updatedAt: Date.now(),
-      history: oldHist,
-      memoryBackup: oldMem,
-      lastSyncedJobId: localStorage.getItem('ag_last_synced_job') || ''
-    }];
-  }
-
-  function makeThreadTitle(text) {
-    const clean = String(text || '').replace(/\s+/g, ' ').trim();
-    if (!clean) return 'Chat Baru';
-    return clean.length > 38 ? clean.slice(0, 38) + '…' : clean;
-  }
-
-  function fmtShortDate(ts) {
-    if (!ts) return '';
-    const d = new Date(ts);
-    const now = new Date();
-    if (d.toDateString() === now.toDateString()) {
-      return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-    }
-    return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' });
-  }
-
-  const FILE_SUMMARIES = new Map();
-  const FILE_DIFF_CACHE = new Map();
-  const urlParamServer = cleanServerUrl(new URLSearchParams(location.search).get('server') || '');
-
-  const initialThreads = loadInitialThreads();
-  const savedActiveId = localStorage.getItem('ag_pinned_sid') || initialThreads[0].id;
-  const activeThreadObj = initialThreads.find((t) => t.id === savedActiveId) || initialThreads[0];
-
-  const STATE = {
-    serverUrl: urlParamServer || cleanServerUrl(localStorage.getItem('ag_server_url') || ''),
-    threads: initialThreads,
-    sessionId: activeThreadObj.id,
-    memoryBackup: activeThreadObj.memoryBackup || '',
-    historyCache: Array.isArray(activeThreadObj.history) ? activeThreadObj.history : [],
-    lastSyncedJobId: activeThreadObj.lastSyncedJobId || '',
-    activeJobId: localStorage.getItem('ag_active_job') || '',
-    lastModifiedList: [],
-    lastLiveSteps: [],
-    phoneDirHandle: null,
-    phoneDirName: '',
-    wakeWanted: localStorage.getItem('ag_wake_lock') === '1',
-    wakeSentinel: null,
-    serverStatus: 'IDLE',
-    elapsedSec: 0,
-    isPolling: false,
-    isDispatching: false,
-    pollTimer: null,
-    pollAbort: null,
-    lastErrorText: '',
-    termCwd: '/content/workspace',
-    termEntries: [],
-    termRunning: false
-  };
-
-  if (urlParamServer) safeStorageSet('ag_server_url', urlParamServer);
-  safeStorageSet('ag_pinned_sid', STATE.sessionId);
-
-  function saveThreads() {
-    const idx = STATE.threads.findIndex((t) => t.id === STATE.sessionId);
-    const firstUser = STATE.historyCache.find((m) => m.role === 'user');
-    if (idx >= 0) {
-      const cur = STATE.threads[idx];
-      if ((!cur.customTitle) && firstUser) cur.title = makeThreadTitle(firstUser.content);
-      cur.history = STATE.historyCache;
-      cur.memoryBackup = STATE.memoryBackup;
-      cur.lastSyncedJobId = STATE.lastSyncedJobId;
-      cur.updatedAt = cur.updatedAt || Date.now();
-    }
-    STATE.threads.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-    safeStorageSet('ag_threads_v1', JSON.stringify(STATE.threads));
-    safeStorageSet('ag_pinned_sid', STATE.sessionId);
-    renderStoryList();
-    updateHeaderTitle();
-  }
-
-  function updateHeaderTitle() {
-    const cur = STATE.threads.find((t) => t.id === STATE.sessionId);
-    DOM.activeChatTitle.textContent = (cur && cur.title && cur.title !== 'Chat Baru') ? cur.title : 'Antigravity 4';
-    DOM.sessionIdInp.value = STATE.sessionId;
-    DOM.sbServerLabel.textContent = STATE.serverUrl ? STATE.serverUrl.replace(/^https?:\/\//, '') : 'Server: Belum diatur';
-  }
-
-  function renderStoryList() {
-    DOM.storyCountLbl.textContent = String(STATE.threads.length);
-    if (!STATE.threads.length) {
-      DOM.storyList.innerHTML = `<div style="padding:14px;font-size:12px;color:var(--muted);text-align:center;">Belum ada riwayat chat.</div>`;
-      return;
-    }
-    DOM.storyList.innerHTML = STATE.threads.map((t) => {
-      const isAct = t.id === STATE.sessionId;
-      const cnt = (t.history || []).length;
-      const encId = encodeURIComponent(t.id);
-      return `
-        <div class="story-item ${isAct ? 'active' : ''}" onclick="switchChatThread(decodeURIComponent('${encId}'))">
-          <div class="story-meta">
-            <div class="story-title">${escHtml(t.title || 'Chat Baru')}</div>
-            <div class="story-sub">${cnt} pesan • ${fmtShortDate(t.updatedAt)}</div>
-          </div>
-          <div class="story-acts" onclick="event.stopPropagation()">
-            <button class="story-act" title="Ganti judul" onclick="renameChatThread(decodeURIComponent('${encId}'))">✎</button>
-            <button class="story-act" title="Hapus chat" onclick="deleteChatThread(decodeURIComponent('${encId}'))">🗑</button>
-          </div>
-        </div>
-      `;
-    }).join('');
-  }
-
-  function switchChatThread(sid) {
-    const target = STATE.threads.find((t) => t.id === sid);
-    if (!target) return;
-    saveThreads();
-    STATE.sessionId = target.id;
-    STATE.historyCache = Array.isArray(target.history) ? target.history : [];
-    STATE.memoryBackup = target.memoryBackup || '';
-    STATE.lastSyncedJobId = target.lastSyncedJobId || '';
-    STATE.lastModifiedList = [];
-    FILE_SUMMARIES.clear();
-    FILE_DIFF_CACHE.clear();
-    updateChangesBadge();
-    safeStorageSet('ag_pinned_sid', STATE.sessionId);
-    closeSidebar();
-    resetAndRenderChat(STATE.historyCache);
-    updateHeaderTitle();
-    renderStoryList();
-    pollServer(true);
-  }
-
-  function createNewChatThread(closeAfter = true) {
-    // Jika chat aktif sekarang masih kosong, langsung pakai saja
-    const cur = STATE.threads.find((t) => t.id === STATE.sessionId);
-    if (cur && (!cur.history || !cur.history.length)) {
-      if (closeAfter) closeSidebar();
-      DOM.promptBox.focus();
-      return;
-    }
-    const newId = 'chat-' + Math.random().toString(36).slice(2, 9);
-    const newThread = {
-      id: newId,
-      title: 'Chat Baru',
-      updatedAt: Date.now(),
-      history: [],
-      memoryBackup: '',
-      lastSyncedJobId: ''
-    };
-    STATE.threads.unshift(newThread);
-    STATE.sessionId = newId;
-    STATE.historyCache = [];
-    STATE.memoryBackup = '';
-    STATE.lastSyncedJobId = '';
-    STATE.lastModifiedList = [];
-    FILE_SUMMARIES.clear();
-    FILE_DIFF_CACHE.clear();
-    updateChangesBadge();
-    saveThreads();
-    resetAndRenderChat([]);
-    if (closeAfter) closeSidebar();
-    showToast('✏️ Chat baru dimulai');
-    pollServer(true);
-  }
-
-  function renameChatThread(sid) {
-    const t = STATE.threads.find((x) => x.id === sid);
-    if (!t) return;
-    const next = prompt('Ganti judul chat:', t.title || 'Chat Baru');
-    if (next && next.trim()) {
-      t.title = next.trim();
-      t.customTitle = true;
-      saveThreads();
-    }
-  }
-
-  async function deleteChatThread(sid) {
-    if (!confirm('Hapus riwayat chat ini?')) return;
-    STATE.threads = STATE.threads.filter((x) => x.id !== sid);
-    if (STATE.serverUrl) {
-      fetchWithTimeout(`${STATE.serverUrl}/api/delete_session`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ session_id: sid, prompt: '' })
-      }, 6000).catch(() => {});
-    }
-    if (!STATE.threads.length) {
-      const fresh = { id: 'chat-' + Math.random().toString(36).slice(2, 9), title: 'Chat Baru', updatedAt: Date.now(), history: [], memoryBackup: '', lastSyncedJobId: '' };
-      STATE.threads.push(fresh);
-    }
-    if (STATE.sessionId === sid) {
-      const next = STATE.threads[0];
-      STATE.sessionId = next.id;
-      STATE.historyCache = next.history || [];
-      STATE.memoryBackup = next.memoryBackup || '';
-      resetAndRenderChat(STATE.historyCache);
-    }
-    saveThreads();
-    showToast('🗑️ Chat dihapus');
-  }
-
-  async function syncServerSessionList() {
-    if (!STATE.serverUrl) return;
-    try {
-      const data = await fetchJsonSafe(`${STATE.serverUrl}/api/sessions`, {}, 8000);
-      if (!data || !Array.isArray(data.sessions)) return;
-      let added = false;
-      for (const s of data.sessions) {
-        if (!s.id || STATE.threads.some((t) => t.id === s.id)) continue;
-        if ((s.msg_count || 0) === 0) continue;
-        STATE.threads.push({
-          id: s.id,
-          title: makeThreadTitle(s.title || s.id),
-          updatedAt: (s.updated_at || 0) * 1000 || Date.now() - 60000,
-          history: [],
-          memoryBackup: '',
-          lastSyncedJobId: ''
-        });
-        added = true;
-      }
-      if (added) saveThreads();
-    } catch (_) {}
-  }
-
-  function openSidebar() {
-    renderStoryList();
-    DOM.sidebar.classList.add('open');
-    DOM.sidebarBackdrop.classList.add('open');
-    syncServerSessionList();
-  }
-  function closeSidebar() {
-    DOM.sidebar.classList.remove('open');
-    DOM.sidebarBackdrop.classList.remove('open');
-  }
-
-  // ========================
-  // QR CODE SCANNER (KAMERA LIVE + GALERI SCREENSHOT)
-  // ========================
-  let qrStream = null;
-  let qrScanLoop = null;
-
-  async function applyScannedQrText(rawText) {
-    const cleaned = cleanServerUrl(rawText);
-    if (!cleaned || !/^https?:\/\//i.test(cleaned)) {
-      DOM.qrStatus.textContent = '⚠️ QR terbaca tapi bukan URL server: ' + String(rawText).slice(0, 60);
-      return false;
-    }
-    if (navigator.vibrate) try { navigator.vibrate(80); } catch (_) {}
-    closeQrScanner();
-    DOM.serverUrlInp.value = cleaned;
-    STATE.serverUrl = cleaned;
-    safeStorageSet('ag_server_url', cleaned);
-    updateHeaderTitle();
-    showToast('📷 QR Colab terbaca! Menghubungkan...');
-    openModal('cfgModal');
-    const ok = await testServerConnection(true);
-    pollServer(true);
-    if (ok) showToast('✅ Tersambung otomatis via QR!');
+/* --- Local Disk HP (File System Access API) --- */
+async function verifyPerm(h) {
+  if ((await h.queryPermission({ mode: "readwrite" })) === "granted") return true;
+  return (await h.requestPermission({ mode: "readwrite" })) === "granted";
+}
+async function writeToRealDisk(relPath, data) {
+  if (!state.dirHandle) return false;
+  try {
+    if (!(await verifyPerm(state.dirHandle))) return false;
+    const parts = relPath.replace(/^\/+/, "").split("/").filter(Boolean);
+    const fname = parts.pop();
+    let dir = state.dirHandle;
+    for (const sub of parts) dir = await dir.getDirectoryHandle(sub, { create: true });
+    const fh = await dir.getFileHandle(fname, { create: true });
+    const w = await fh.createWritable();
+    await w.write(data); await w.close();
     return true;
-  }
-
-  async function openQrScanner() {
-    openModal('qrModal');
-    DOM.qrStatus.textContent = 'Meminta izin kamera...';
-    stopQrScanner();
-
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      DOM.qrStatus.textContent = '⚠️ Kamera tidak tersedia di WebView ini — gunakan tombol Scan dari Galeri/Screenshot di bawah.';
-      return;
-    }
-
-    try {
-      qrStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
-        audio: false
-      });
-      DOM.qrVideo.srcObject = qrStream;
-      await DOM.qrVideo.play();
-      DOM.qrStatus.textContent = '🔍 Arahkan kotak biru ke QR Code Colab...';
-
-      const detector = ('BarcodeDetector' in window) ? new BarcodeDetector({ formats: ['qr_code'] }) : null;
-      const ctx = DOM.qrCanvas.getContext('2d', { willReadFrequently: true });
-
-      qrScanLoop = setInterval(async () => {
-        if (!qrStream || DOM.qrVideo.readyState < 2) return;
-        try {
-          if (detector) {
-            const codes = await detector.detect(DOM.qrVideo);
-            if (codes && codes.length && codes[0].rawValue) {
-              clearInterval(qrScanLoop);
-              await applyScannedQrText(codes[0].rawValue);
-              return;
-            }
-          }
-          if (typeof jsQR === 'function') {
-            const w = DOM.qrVideo.videoWidth;
-            const h = DOM.qrVideo.videoHeight;
-            if (!w || !h) return;
-            DOM.qrCanvas.width = w;
-            DOM.qrCanvas.height = h;
-            ctx.drawImage(DOM.qrVideo, 0, 0, w, h);
-            const imgData = ctx.getImageData(0, 0, w, h);
-            const found = jsQR(imgData.data, w, h, { inversionAttempts: 'dontInvert' });
-            if (found && found.data) {
-              clearInterval(qrScanLoop);
-              await applyScannedQrText(found.data);
-            }
-          }
-        } catch (_) {}
-      }, 200);
-    } catch (err) {
-      DOM.qrStatus.textContent = '⚠️ Izin kamera ditolak/tidak didukung WebView. Gunakan tombol Scan dari Galeri/Screenshot di bawah.';
-    }
-  }
-
-  function stopQrScanner() {
-    if (qrScanLoop) { clearInterval(qrScanLoop); qrScanLoop = null; }
-    if (qrStream) {
-      qrStream.getTracks().forEach((t) => t.stop());
-      qrStream = null;
-    }
-    DOM.qrVideo.srcObject = null;
-  }
-
-  function closeQrScanner() {
-    stopQrScanner();
-    closeModal('qrModal');
-  }
-
-  // Fallback Scan QR dari file foto/screenshot (100% jalan walau kamera WebView diblokir)
-  $('qrImageInput').addEventListener('change', async (e) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    DOM.qrStatus.textContent = '🔍 Membaca QR dari gambar...';
-    try {
-      const imgUrl = URL.createObjectURL(file);
-      const img = new Image();
-      await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = imgUrl; });
-      URL.revokeObjectURL(imgUrl);
-
-      let decoded = '';
-      if ('BarcodeDetector' in window) {
-        try {
-          const det = new BarcodeDetector({ formats: ['qr_code'] });
-          const res = await det.detect(img);
-          if (res && res.length) decoded = res[0].rawValue;
-        } catch (_) {}
-      }
-      if (!decoded && typeof jsQR === 'function') {
-        const scale = Math.min(1, 1200 / Math.max(img.width, img.height));
-        const w = Math.round(img.width * scale);
-        const h = Math.round(img.height * scale);
-        DOM.qrCanvas.width = w;
-        DOM.qrCanvas.height = h;
-        const ctx = DOM.qrCanvas.getContext('2d', { willReadFrequently: true });
-        ctx.drawImage(img, 0, 0, w, h);
-        const idata = ctx.getImageData(0, 0, w, h);
-        const found = jsQR(idata.data, w, h);
-        if (found && found.data) decoded = found.data;
-      }
-
-      if (decoded) await applyScannedQrText(decoded);
-      else DOM.qrStatus.textContent = '❌ QR Code tidak ditemukan di gambar tersebut.';
-    } catch (_) {
-      DOM.qrStatus.textContent = '❌ Gagal memproses gambar QR.';
-    }
-  });
-
-  // ========================
-  // TERMINAL COLAB TERPISAH (PASTE + RUN + COPY LOG)
-  // ========================
-  function renderTerminal() {
-    DOM.termCwdLbl.textContent = STATE.termCwd;
-    if (!STATE.termEntries.length) {
-      DOM.termOutput.innerHTML = `<div style="color:#64748b;font-size:12px;line-height:1.6;">💻 <b>Terminal Colab Siap</b><br/>Tempel perintah bash atau skrip di kotak bawah lalu tekan <b>▶ Jalankan</b>.<br/>• Gunakan tombol <b>📋 Paste</b> untuk menempel cepat.<br/>• Gunakan tombol <b>📋 Copy Log</b> untuk menyalin seluruh hasil terminal.</div>`;
-      return;
-    }
-    DOM.termOutput.innerHTML = STATE.termEntries.map((item, idx) => `
-      <div class="term-entry">
-        <div class="term-cmd-line">$ ${escHtml(item.cmd)}</div>
-        ${item.stdout ? `<div class="term-stdout">${escHtml(item.stdout)}</div>` : ''}
-        ${item.stderr ? `<div class="term-stderr">${escHtml(item.stderr)}</div>` : ''}
-        <div class="term-meta">
-          <span class="${item.returncode === 0 ? 'term-exit-ok' : 'term-exit-err'}">exit=${item.returncode} • ${item.duration || ''} • ${item.time}</span>
-          <button class="mini-btn" onclick="copySingleTermEntry(${idx})">📋 Salin</button>
-        </div>
-      </div>
-    `).join('');
-    DOM.termOutput.scrollTop = DOM.termOutput.scrollHeight;
-  }
-
-  function openTerminalModal() {
-    renderTerminal();
-    openModal('termModal');
-    setTimeout(() => DOM.termInput.focus(), 120);
-  }
-
-  function clearTerminalLog() {
-    STATE.termEntries = [];
-    renderTerminal();
-    showToast('🧹 Log terminal dibersihkan');
-  }
-
-  function copySingleTermEntry(idx) {
-    const it = STATE.termEntries[idx];
-    if (!it) return;
-    const txt = `$ ${it.cmd}\n${it.stdout || ''}${it.stderr ? '\n' + it.stderr : ''}`.trim();
-    copyText(txt, 'Output perintah disalin!');
-  }
-
-  function copyTerminalLog() {
-    if (!STATE.termEntries.length) { showToast('Log terminal masih kosong.'); return; }
-    const full = STATE.termEntries.map((it) =>
-      `$ ${it.cmd}\n${it.stdout || ''}${it.stderr ? '\n[STDERR]\n' + it.stderr : ''}\n(exit=${it.returncode}, ${it.time})`
-    ).join('\n\n----------------------------------------\n\n');
-    copyText(full, 'Seluruh log terminal disalin!');
-  }
-
-  async function pasteToTerminal() {
-    try {
-      if (navigator.clipboard && navigator.clipboard.readText) {
-        const clip = await navigator.clipboard.readText();
-        if (clip) {
-          const cur = DOM.termInput.value;
-          DOM.termInput.value = cur ? (cur + '\n' + clip) : clip;
-          DOM.termInput.style.height = 'auto';
-          DOM.termInput.style.height = Math.min(DOM.termInput.scrollHeight, 120) + 'px';
-          DOM.termInput.focus();
-          showToast('📋 Ditempel ke terminal!');
-          return;
-        }
-      }
-      throw new Error('Clipboard dibatasi');
-    } catch (_) {
-      DOM.termInput.focus();
-      showToast('ℹ️ Tekan tahan di kotak input lalu pilih Tempel (Paste)', 3000);
-    }
-  }
-
-  function runQuickCmd(cmd) {
-    DOM.termInput.value = cmd;
-    runTerminalCommand();
-  }
-
-  async function runTerminalCommand() {
-    if (STATE.termRunning) return;
-    const cmd = DOM.termInput.value.trim();
-    if (!cmd) return;
-    if (!STATE.serverUrl) {
-      closeModal('termModal');
-      openModal('cfgModal');
-      showToast('⚠️ Hubungkan Server Colab dulu');
-      return;
-    }
-
-    STATE.termRunning = true;
-    DOM.termRunBtn.disabled = true;
-    DOM.termRunBtn.textContent = '⏳ Menjalankan...';
-    const t0 = performance.now();
-
-    try {
-      const data = await fetchJsonSafe(`${STATE.serverUrl}/api/terminal_exec`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ cmd, cwd: STATE.termCwd, timeout: 120 })
-      }, 130000);
-
-      const dt = ((performance.now() - t0) / 1000).toFixed(2) + 's';
-      if (data.cwd) STATE.termCwd = data.cwd;
-      STATE.termEntries.push({
-        cmd,
-        stdout: data.stdout || '',
-        stderr: data.stderr || '',
-        returncode: typeof data.returncode === 'number' ? data.returncode : 0,
-        duration: dt,
-        time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-      });
-      DOM.termInput.value = '';
-      DOM.termInput.style.height = 'auto';
-      renderTerminal();
-    } catch (err) {
-      const msg = describeFetchError(err);
-      const hint = /404/.test(msg)
-        ? 'Endpoint /api/terminal_exec belum ada di Colab. Jalankan skrip Colab V6 agar Terminal aktif.'
-        : msg;
-      STATE.termEntries.push({
-        cmd,
-        stdout: '',
-        stderr: '❌ ' + hint,
-        returncode: -1,
-        duration: '',
-        time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-      });
-      renderTerminal();
-    } finally {
-      STATE.termRunning = false;
-      DOM.termRunBtn.disabled = false;
-      DOM.termRunBtn.textContent = '▶ Jalankan';
-    }
-  }
-
-  DOM.termInput.addEventListener('input', () => {
-    DOM.termInput.style.height = 'auto';
-    DOM.termInput.style.height = Math.min(DOM.termInput.scrollHeight, 120) + 'px';
-  });
-  DOM.termInput.addEventListener('keydown', (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-      e.preventDefault();
-      runTerminalCommand();
-    }
-  });
-
-  // ========================
-  // MODALS, WAKE LOCK, & KONEKSI SERVER
-  // ========================
-  function openModal(id) {
-    $(id).classList.add('open');
-    if (id === 'cfgModal') {
-      DOM.serverUrlInp.value = STATE.serverUrl;
-      DOM.sessionIdInp.value = STATE.sessionId;
-      if (STATE.lastErrorText) showDiag('err', `Status terakhir: ${STATE.lastErrorText}`);
-    }
-  }
-  function closeModal(id) { $(id).classList.remove('open'); }
-
-  function showDiag(kind, text) {
-    DOM.connDiag.className = `diag-box show ${kind}`;
-    DOM.connDiag.textContent = text;
-  }
-
-  function toggleTrackerBody() {
-    DOM.loopTracker.classList.toggle('collapsed');
-    DOM.trackerChevron.textContent = DOM.loopTracker.classList.contains('collapsed') ? '▶' : '▼';
-  }
-
-  function copyTrackerLog() {
-    const txt = STATE.lastLiveSteps.map((s) => `[${s.time}] ${s.title}${s.detail ? '\n  ' + s.detail : ''}`).join('\n');
-    copyText(txt || DOM.trackerSummary.textContent, 'Log proses disalin!');
-  }
-
-  function fmtSec(sec) {
-    return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
-  }
-
-  setInterval(() => {
-    if (STATE.serverStatus === 'RUNNING') {
-      STATE.elapsedSec++;
-      DOM.trackerTimer.textContent = fmtSec(STATE.elapsedSec);
-    }
-  }, 1000);
-
-  function updateWakeUI(active) {
-    DOM.wakeBtn.classList.toggle('wake-on', active);
-    DOM.wakeBtn.textContent = active ? '🔆' : '☀️';
-    DOM.wakeChip.classList.toggle('active', active);
-    DOM.wakeChip.innerHTML = `💡 <b>${active ? 'Layar Nyala' : 'Layar Normal'}</b>`;
-  }
-
-  async function acquireWakeLock(silent = false) {
-    if (!('wakeLock' in navigator)) {
-      STATE.wakeWanted = false;
-      safeStorageSet('ag_wake_lock', '0');
-      updateWakeUI(false);
-      if (!silent) showToast('⚠️ Browser/WebView ini tidak mendukung Wake Lock.', 3000);
-      return false;
-    }
-    try {
-      if (STATE.wakeSentinel) { try { await STATE.wakeSentinel.release(); } catch (_) {} }
-      STATE.wakeSentinel = await navigator.wakeLock.request('screen');
-      STATE.wakeSentinel.addEventListener('release', () => { if (!STATE.wakeWanted) updateWakeUI(false); });
-      updateWakeUI(true);
-      if (!silent) showToast('🔆 Layar tetap nyala AKTIF');
-      return true;
-    } catch (e) {
-      updateWakeUI(false);
-      if (!silent) showToast('⚠️ Gagal Wake Lock: ' + (e.message || 'ditolak'));
-      return false;
-    }
-  }
-
-  async function releaseWakeLock(silent = false) {
-    STATE.wakeWanted = false;
-    safeStorageSet('ag_wake_lock', '0');
-    if (STATE.wakeSentinel) { try { await STATE.wakeSentinel.release(); } catch (_) {} STATE.wakeSentinel = null; }
-    updateWakeUI(false);
-    if (!silent) showToast('🌙 Layar kembali normal');
-  }
-
-  async function toggleWakeLock() {
-    if (STATE.wakeWanted && STATE.wakeSentinel) await releaseWakeLock(false);
+  } catch (e) { logTerm("Disk write error: " + e.message); return false; }
+}
+async function readDirRec(h, prefix = "", out = {}) {
+  const skip = new Set([".git", "node_modules", "obj", "build", "__pycache__"]);
+  for await (const [name, entry] of h.entries()) {
+    const rel = prefix ? `${prefix}/${name}` : name;
+    if (entry.kind === "directory") { if (!skip.has(name)) await readDirRec(entry, rel, out); }
     else {
-      STATE.wakeWanted = true;
-      safeStorageSet('ag_wake_lock', '1');
-      await acquireWakeLock(false);
-    }
-  }
-
-  async function testServerConnection(closeOnSuccess = false) {
-    const cleaned = cleanServerUrl(DOM.serverUrlInp.value);
-    DOM.serverUrlInp.value = cleaned;
-    if (!cleaned) { showDiag('err', '⚠️ Masukkan URL Tunnel Colab atau tekan tombol 📷 QR.'); return false; }
-
-    showDiag('', `⏳ Menguji koneksi ke ${cleaned}/health ...`);
-    try {
-      const data = await fetchJsonSafe(`${cleaned}/health`, {}, 12000);
-      if (!data || !data.ok) throw new Error('Endpoint /health tidak valid');
-      STATE.lastErrorText = '';
-      showDiag(
-        'ok',
-        `✅ TERHUBUNG KE COLAB!\n` +
-        `• URL  : ${cleaned}\n` +
-        `• API  : ✅ Background + Terminal Siap\n` +
-        `• GPU  : ${data.gpu_ready ? '✅ 100% VRAM Siap' : '⚠️ Belum aktif'}\n` +
-        `• VPN  : ${data.vpn || '-'}\n` +
-        `• Sesi : ${data.has_session_file ? '✅ Terpasang' : '⚠️ Belum Upload'}`
-      );
-      if (closeOnSuccess) setTimeout(() => closeModal('cfgModal'), 650);
-      return true;
-    } catch (err) {
-      const reason = describeFetchError(err);
-      STATE.lastErrorText = reason;
-      showDiag('err', `❌ GAGAL TERHUBUNG KE ${cleaned}\nPenyebab: ${reason}`);
-      return false;
-    }
-  }
-
-  async function saveServerConfig() {
-    const cleaned = cleanServerUrl(DOM.serverUrlInp.value);
-    const nextSid = DOM.sessionIdInp.value.trim() || STATE.sessionId;
-    DOM.serverUrlInp.value = cleaned;
-    STATE.serverUrl = cleaned;
-    safeStorageSet('ag_server_url', STATE.serverUrl);
-
-    if (nextSid !== STATE.sessionId) {
-      let existing = STATE.threads.find((t) => t.id === nextSid);
-      if (!existing) {
-        existing = { id: nextSid, title: nextSid, updatedAt: Date.now(), history: [], memoryBackup: '', lastSyncedJobId: '' };
-        STATE.threads.unshift(existing);
-      }
-      STATE.sessionId = nextSid;
-      STATE.historyCache = existing.history || [];
-      STATE.memoryBackup = existing.memoryBackup || '';
-      resetAndRenderChat(STATE.historyCache);
-    }
-    saveThreads();
-
-    if (!STATE.serverUrl) { showDiag('err', '⚠️ URL Server masih kosong.'); return; }
-    showToast('🔎 Menyimpan & menyambung...');
-    const ok = await testServerConnection(true);
-    pollServer(true);
-    if (ok) {
-      showToast('✅ Terhubung ke Server Colab!');
-      syncServerSessionList();
-    }
-  }
-
-  DOM.promptBox.addEventListener('input', () => {
-    DOM.promptBox.style.height = 'auto';
-    DOM.promptBox.style.height = Math.min(DOM.promptBox.scrollHeight, 110) + 'px';
-  });
-
-  async function handleSessionUpload(e) {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    if (!STATE.serverUrl) { openModal('cfgModal'); return; }
-    try {
-      const form = new FormData();
-      form.append('file', file, 'gemini_session.json');
-      const data = await fetchJsonSafe(`${STATE.serverUrl}/api/upload_session`, { method: 'POST', body: form }, 25000);
-      if (data.ok === false) throw new Error(data.error || 'Upload ditolak');
-      showToast(`✅ Sesi terpasang (${data.cookies || 'OK'} cookie)`);
-      pollServer(true);
-    } catch (err) {
-      showToast('❌ Gagal upload sesi: ' + describeFetchError(err), 3400);
-    }
-  }
-  $('sessionFileInput').addEventListener('change', handleSessionUpload);
-  $('quickSessionInput').addEventListener('change', handleSessionUpload);
-
-  function refreshGeminiScreen() {
-    if (!STATE.serverUrl) { openModal('cfgModal'); return; }
-    DOM.screenImg.src = `${STATE.serverUrl}/api/gemini_screenshot?t=${Date.now()}`;
-  }
-  function viewGeminiScreen() {
-    if (!STATE.serverUrl) { openModal('cfgModal'); return; }
-    refreshGeminiScreen();
-    openModal('screenModal');
-  }
-
-  // ========================
-  // UPLOAD FILE & FOLDER + FOLDER HP
-  // ========================
-  async function uploadFileInBinaryChunks(file, customRelPath, onProgress) {
-    if (!STATE.serverUrl) { openModal('cfgModal'); return false; }
-    const totalChunks = Math.max(1, Math.ceil(file.size / CHUNK_SIZE));
-    const relPath = (customRelPath || file.webkitRelativePath || file.name).replace(/^\/+/, '');
-    for (let idx = 0; idx < totalChunks; idx++) {
-      const blobSlice = file.slice(idx * CHUNK_SIZE, Math.min(file.size, (idx + 1) * CHUNK_SIZE));
-      let uploaded = false;
-      for (let attempt = 1; attempt <= 3; attempt++) {
-        try {
-          const form = new FormData();
-          form.append('rel_path', relPath);
-          form.append('chunk_index', String(idx));
-          form.append('total_chunks', String(totalChunks));
-          form.append('chunk', blobSlice, file.name);
-          const res = await fetchWithTimeout(`${STATE.serverUrl}/api/upload_chunk`, { method: 'POST', body: form }, 60000);
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          uploaded = true;
-          break;
-        } catch (_) {
-          if (attempt === 3) throw new Error(`Gagal unggah ${relPath}`);
-          await sleep(600 * attempt);
-        }
-      }
-      if (uploaded && onProgress) onProgress(Math.round(((idx + 1) / totalChunks) * 100), relPath, file.size);
-    }
-    return true;
-  }
-
-  async function uploadEntriesBatch(entries) {
-    if (!entries.length) { showToast('⚠️ Folder kosong atau semua file diabaikan.'); return; }
-    if (!STATE.serverUrl) { openModal('cfgModal'); return; }
-    DOM.uploadWrap.classList.add('show');
-    let doneCount = 0;
-    const totalFiles = entries.length;
-    const smallItems = entries.filter((x) => x.file.size <= CHUNK_SIZE);
-    const bigItems = entries.filter((x) => x.file.size > CHUNK_SIZE);
-    try {
-      let cursor = 0;
-      const runWorker = async () => {
-        while (cursor < smallItems.length) {
-          const item = smallItems[cursor++];
-          await uploadFileInBinaryChunks(item.file, item.relPath);
-          doneCount++;
-          const pct = Math.round((doneCount / totalFiles) * 100);
-          DOM.uploadLabel.textContent = `⬆️ Sinkron (${doneCount}/${totalFiles}): ${item.relPath}`;
-          DOM.uploadFill.style.width = pct + '%';
-        }
-      };
-      if (smallItems.length) await Promise.all(Array.from({ length: Math.min(3, smallItems.length) }, runWorker));
-      for (const item of bigItems) {
-        await uploadFileInBinaryChunks(item.file, item.relPath, (chunkPct, name, size) => {
-          DOM.uploadLabel.textContent = `⬆️ ${name} (${(size / 1048576).toFixed(1)}MB) — ${chunkPct}%`;
-          DOM.uploadFill.style.width = chunkPct + '%';
-        });
-        doneCount++;
-      }
-      DOM.uploadLabel.textContent = `✅ ${doneCount} file tersinkron ke Colab!`;
-      DOM.uploadFill.style.width = '100%';
-      showToast(`✅ ${doneCount} file siap dibaca & diubah Gemini`);
-    } catch (err) {
-      showToast('⚠️ ' + (err.message || 'Upload terhenti'), 3500);
-    } finally {
-      setTimeout(() => { DOM.uploadWrap.classList.remove('show'); DOM.uploadFill.style.width = '0%'; }, 1200);
-    }
-  }
-
-  $('bigFileInput').addEventListener('change', async (e) => {
-    const list = Array.from(e.target.files || []).map((f) => ({ file: f, relPath: f.name }));
-    e.target.value = '';
-    await uploadEntriesBatch(list);
-  });
-
-  $('folderInput').addEventListener('change', async (e) => {
-    const rawFiles = Array.from(e.target.files || []).filter((f) => !IGNORED_DIRS.test(f.webkitRelativePath || f.name));
-    e.target.value = '';
-    if (!rawFiles.length) return;
-    const rootName = (rawFiles[0].webkitRelativePath || '').split('/')[0] || 'Folder';
-    if (!STATE.phoneDirHandle) DOM.folderChip.innerHTML = `📂 <b>${escHtml(rootName)} (Upload)</b>`;
-    await uploadEntriesBatch(rawFiles.map((f) => ({ file: f, relPath: f.webkitRelativePath || f.name })));
-  });
-
-  async function scanDirectoryHandle(dirHandle, prefix = '', out = []) {
-    for await (const [name, handle] of dirHandle.entries()) {
-      const rel = prefix ? `${prefix}/${name}` : name;
-      if (IGNORED_DIRS.test(rel)) continue;
-      if (handle.kind === 'directory') await scanDirectoryHandle(handle, rel, out);
-      else if (handle.kind === 'file') {
-        try { out.push({ file: await handle.getFile(), relPath: rel }); } catch (_) {}
-      }
-    }
-    return out;
-  }
-
-  async function ensureDirWritePermission(dirHandle, interactive = false) {
-    if (!dirHandle) return false;
-    try {
-      const opts = { mode: 'readwrite' };
-      if ((await dirHandle.queryPermission(opts)) === 'granted') return true;
-      if (interactive && (await dirHandle.requestPermission(opts)) === 'granted') return true;
-    } catch (_) {}
-    return false;
-  }
-
-  function stripFolderPrefix(relPath) {
-    let p = String(relPath || '').replace(/^\/+/, '');
-    if (STATE.phoneDirName && p.startsWith(STATE.phoneDirName + '/')) p = p.slice(STATE.phoneDirName.length + 1);
-    return p;
-  }
-
-  async function writeLocalFileToDir(dirHandle, relPath, blob) {
-    const clean = stripFolderPrefix(relPath);
-    const parts = clean.split('/').filter(Boolean);
-    if (!parts.length) throw new Error('Path kosong');
-    let curr = dirHandle;
-    for (let i = 0; i < parts.length - 1; i++) curr = await curr.getDirectoryHandle(parts[i], { create: true });
-    const fh = await curr.getFileHandle(parts[parts.length - 1], { create: true });
-    const writable = await fh.createWritable();
-    await writable.write(blob);
-    await writable.close();
-  }
-
-  function updateFolderBadge(granted) {
-    if (!STATE.phoneDirHandle) return;
-    DOM.folderChip.classList.toggle('active', granted);
-    DOM.folderChip.innerHTML = granted
-      ? `📂 <b>${escHtml(STATE.phoneDirName)} ✓</b>`
-      : `📂 <b>${escHtml(STATE.phoneDirName)} (Tap Izin)</b>`;
-    DOM.menuFolderBtn.classList.toggle('active', granted);
-    DOM.menuFolderDesc.textContent = granted
-      ? `Terhubung ke "${STATE.phoneDirName}" — file langsung diubah otomatis.`
-      : `Folder "${STATE.phoneDirName}" diingat — tap untuk mengaktifkan izin tulis.`;
-  }
-
-  async function bindOrRestorePhoneFolder(forceNewPicker = false) {
-    if (!('showDirectoryPicker' in window)) {
-      showToast('📂 WebView ini memakai mode Upload Folder + Unduh Otomatis.', 3000);
-      $('folderInput').click();
-      return;
-    }
-    try {
-      let handle = (!forceNewPicker && STATE.phoneDirHandle) ? STATE.phoneDirHandle : null;
-      const isRestoring = !!handle;
-      if (!handle) {
-        handle = await window.showDirectoryPicker({ mode: 'readwrite' });
-        await IDB_STORE.saveDir(handle);
-      }
-      const granted = await ensureDirWritePermission(handle, true);
-      if (!granted) { showToast('⚠️ Izin tulis folder HP ditolak.'); return; }
-
-      STATE.phoneDirHandle = handle;
-      STATE.phoneDirName = handle.name || 'Folder HP';
-      updateFolderBadge(true);
-
-      if (isRestoring) {
-        showToast(`✅ Izin tulis "${STATE.phoneDirName}" aktif kembali!`);
-        if (STATE.lastModifiedList.length) await autoSyncModifiedFilesToPhone(STATE.lastModifiedList, true, true);
-        return;
-      }
-
-      showToast(`🔍 Memindai isi "${STATE.phoneDirName}"...`);
-      const entries = await scanDirectoryHandle(handle);
-      if (!entries.length) { showToast(`✅ Folder "${STATE.phoneDirName}" siap dipakai.`); return; }
-      if (STATE.serverUrl) await uploadEntriesBatch(entries);
-      else { showToast(`✅ ${entries.length} file dipindai. Hubungkan Server Colab dulu.`); openModal('cfgModal'); }
-    } catch (e) {
-      if (e && e.name !== 'AbortError') showToast('⚠️ Gagal membuka folder: ' + (e.message || e));
-    }
-  }
-
-  // ========================
-  // SINKRONISASI FILE + DIFF VIEWER
-  // ========================
-  function updateChangesBadge() {
-    const cnt = FILE_SUMMARIES.size;
-    DOM.changesBadge.textContent = String(cnt);
-    DOM.changesBadge.classList.toggle('show', cnt > 0);
-  }
-
-  function mergeServerSummaries(list) {
-    if (!Array.isArray(list)) return;
-    let changed = false;
-    for (const item of list) {
-      if (!item || !item.path) continue;
-      const prev = FILE_SUMMARIES.get(item.path);
-      FILE_SUMMARIES.set(item.path, {
-        ...(prev || {}), ...item,
-        wroteDirect: prev ? prev.wroteDirect : false,
-        writeStatus: prev ? prev.writeStatus : 'Siap di Colab'
-      });
-      changed = true;
-    }
-    if (changed) updateChangesBadge();
-  }
-
-  let isSyncingFiles = false;
-  async function autoSyncModifiedFilesToPhone(fileList, force = false, interactivePerm = false, jobId = '') {
-    if (isSyncingFiles || !fileList || !fileList.length) return;
-    STATE.lastModifiedList = fileList.slice();
-    const syncKey = jobId || (STATE.sessionId + ':' + fileList.join('|') + ':' + STATE.historyCache.length);
-    if (!force && syncKey === STATE.lastSyncedJobId) return;
-
-    isSyncingFiles = true;
-    STATE.lastSyncedJobId = syncKey;
-    saveThreads();
-
-    let writtenDirectCount = 0;
-    let downloadedCount = 0;
-
-    try {
-      const canWriteDir = STATE.phoneDirHandle
-        ? await ensureDirWritePermission(STATE.phoneDirHandle, interactivePerm)
-        : false;
-      if (STATE.phoneDirHandle) updateFolderBadge(canWriteDir);
-
-      for (const relPath of fileList) {
-        try {
-          const res = await fetchWithTimeout(`${STATE.serverUrl}/api/file_raw?path=${encodeURIComponent(relPath)}`, {}, 30000);
-          if (!res.ok) continue;
-          const blob = await res.blob();
-
-          let wroteDirect = false;
-          let writeStatus = 'Diunduh ke HP';
-          if (canWriteDir) {
-            try {
-              await writeLocalFileToDir(STATE.phoneDirHandle, relPath, blob);
-              wroteDirect = true;
-              writeStatus = `Diubah di "${STATE.phoneDirName}" ✓`;
-              writtenDirectCount++;
-            } catch (_) {
-              writeStatus = 'Gagal tulis → Diunduh';
-            }
-          }
-          if (!wroteDirect) {
-            triggerBlobDownload(blob, relPath.split('/').pop());
-            downloadedCount++;
-            if (fileList.length > 1) await sleep(320);
-          }
-
-          const prev = FILE_SUMMARIES.get(relPath) || { path: relPath, size: blob.size };
-          FILE_SUMMARIES.set(relPath, { ...prev, wroteDirect, writeStatus });
-        } catch (_) {}
-      }
-
-      updateChangesBadge();
-      renderChangesInLastAssistantMsg(fileList);
-      if (writtenDirectCount > 0) showToast(`✅ ${writtenDirectCount} file langsung diubah di Folder HP!`, 3200);
-      else if (downloadedCount > 0) showToast(`⬇️ ${downloadedCount} file hasil edit diunduh ke HP`, 3000);
-    } finally {
-      isSyncingFiles = false;
-    }
-  }
-
-  function triggerBlobDownload(blob, filename) {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
-  }
-
-  async function downloadFileFromServer(relPath) {
-    if (!STATE.serverUrl) return;
-    try {
-      const res = await fetchWithTimeout(`${STATE.serverUrl}/api/file_raw?path=${encodeURIComponent(relPath)}`, {}, 30000);
-      if (!res.ok) throw new Error('File tidak ditemukan');
-      triggerBlobDownload(await res.blob(), relPath.split('/').pop());
-      showToast('⬇️ Mengunduh ' + relPath.split('/').pop());
-    } catch (e) {
-      showToast('❌ Gagal mengunduh: ' + e.message);
-    }
-  }
-
-  async function resyncLastModified() {
-    const list = STATE.lastModifiedList.length ? STATE.lastModifiedList : Array.from(FILE_SUMMARIES.keys());
-    if (!list.length) { showToast('Belum ada file yang diubah di sesi ini.'); return; }
-    await autoSyncModifiedFilesToPhone(list, true, true);
-    renderChangesDrawer();
-  }
-
-  let activeDiffPath = '';
-
-  function buildChangeRowHtml(path) {
-    const info = FILE_SUMMARIES.get(path);
-    const safeP = escHtml(path);
-    const encP = encodeURIComponent(path);
-    let statsHtml = `<span class="stat-tag">Siap di Colab</span>`;
-    if (info) {
-      const diffStats = info.is_new
-        ? `<span class="stat-add">Baru (+${info.added ?? 0})</span>`
-        : (info.unchanged
-            ? `<span class="stat-tag">Identik</span>`
-            : (typeof info.added === 'number'
-                ? `<span class="stat-add">+${info.added}</span> <span class="stat-del">-${info.removed ?? 0}</span>`
-                : `<span class="stat-tag">${((info.size || 0) / 1024).toFixed(1)} KB</span>`));
-      statsHtml = `${diffStats} <span class="stat-tag ${info.wroteDirect ? 'written' : ''}">• ${escHtml(info.writeStatus || 'Siap di Colab')}</span>`;
-    }
-    return `
-      <div class="change-item">
-        <div class="change-meta">
-          <div class="change-path">${safeP}</div>
-          <div class="change-stats">${statsHtml}</div>
-        </div>
-        <div class="change-btns">
-          <button class="mini-btn primary" onclick="openDiffViewer(decodeURIComponent('${encP}'))">Lihat Diff</button>
-          <button class="mini-btn" onclick="downloadFileFromServer(decodeURIComponent('${encP}'))">⬇️</button>
-        </div>
-      </div>
-    `;
-  }
-
-  function renderChangesInLastAssistantMsg(fileList) {
-    const cards = DOM.chatArea.querySelectorAll('.changes-card[data-files]');
-    if (!cards.length) return;
-    const itemsBox = cards[cards.length - 1].querySelector('.changes-list');
-    if (itemsBox) itemsBox.innerHTML = fileList.map(buildChangeRowHtml).join('');
-  }
-
-  function renderChangesDrawer() {
-    const box = $('changesDrawerList');
-    const paths = Array.from(FILE_SUMMARIES.keys());
-    if (!paths.length) {
-      box.innerHTML = `<div style="font-size:12.5px;color:var(--muted);padding:12px 0;text-align:center;">Belum ada file yang diubah oleh Gemini pada chat ini.</div>`;
-      return;
-    }
-    box.innerHTML = `<div class="changes-card">${paths.map(buildChangeRowHtml).join('')}</div>`;
-  }
-
-  function openChangesDrawer() {
-    renderChangesDrawer();
-    openModal('changesModal');
-  }
-
-  async function openDiffViewer(relPath) {
-    activeDiffPath = relPath;
-    $('diffFileTitle').textContent = relPath;
-    $('diffFileMeta').textContent = 'Memuat Diff dari server Colab...';
-    $('diffContent').innerHTML = '';
-    openModal('diffModal');
-
-    let diffData = FILE_DIFF_CACHE.get(relPath);
-    if (!diffData && STATE.serverUrl) {
       try {
-        const res = await fetchJsonSafe(
-          `${STATE.serverUrl}/api/file_diff?session_id=${encodeURIComponent(STATE.sessionId)}&path=${encodeURIComponent(relPath)}`,
-          {}, 20000
-        );
-        if (res && res.ok) { diffData = res; FILE_DIFF_CACHE.set(relPath, diffData); }
-      } catch (_) {}
+        const f = await entry.getFile();
+        if (f.size <= 1200 * 1024 && !/\.(so|o|a|apk|zip|png|jpg|mp4|gguf)$/i.test(name)) {
+          out[rel] = { content: await f.text() };
+        }
+      } catch (e) {}
     }
-
-    if (!diffData) {
-      $('diffFileMeta').textContent = 'Diff tidak tersedia (file biner atau server offline).';
-      $('diffContent').innerHTML = `<div class="diff-line ctx">Gunakan tombol Unduh untuk mengambil file.</div>`;
-      return;
-    }
-
-    const summary = FILE_SUMMARIES.get(relPath);
-    const statusTxt = summary?.writeStatus || 'Tersimpan di Colab';
-    $('diffFileMeta').innerHTML = diffData.is_new
-      ? `<span class="stat-add">File Baru (+${diffData.added} baris)</span> • ${escHtml(statusTxt)}`
-      : (diffData.unchanged
-          ? `Tidak ada perubahan teks • ${escHtml(statusTxt)}`
-          : `<span class="stat-add">+${diffData.added} ditambah</span>, <span class="stat-del">-${diffData.removed} dihapus</span> • ${escHtml(statusTxt)}`);
-
-    const ops = diffData.ops || [];
-    if (!ops.length) {
-      $('diffContent').innerHTML = `<div class="diff-line ctx">Isi file sama persis dengan versi sebelumnya.</div>`;
-      return;
-    }
-    $('diffContent').innerHTML = ops.map((op) => {
-      const p = op.type === 'add' ? '+ ' : op.type === 'del' ? '- ' : op.type === 'ctx' ? '  ' : '';
-      return `<div class="diff-line ${op.type}">${escHtml(p + op.text)}</div>`;
-    }).join('');
   }
-
-  function copyCurrentDiffNewCode() {
-    const d = FILE_DIFF_CACHE.get(activeDiffPath);
-    if (!d || typeof d.new_text !== 'string') { showToast('Isi file belum dimuat.'); return; }
-    copyText(d.new_text, 'Isi file baru disalin!');
+  return out;
+}
+async function mountLocalFolder() {
+  if (!("showDirectoryPicker" in window)) {
+    toast("WebView membatasi picker folder langsung — membuka Impor Folder...");
+    document.getElementById("folderImportInput").click();
+    return;
   }
-  function copyCurrentDiffPatch() {
-    const d = FILE_DIFF_CACHE.get(activeDiffPath);
-    if (!d || !d.ops) { showToast('Diff belum dimuat.'); return; }
-    const patch = d.ops.map((op) => (op.type === 'add' ? '+ ' : op.type === 'del' ? '- ' : op.type === 'ctx' ? '  ' : '') + op.text).join('\n');
-    copyText(patch, 'Diff disalin!');
+  try {
+    const h = await window.showDirectoryPicker({ mode: "readwrite" });
+    if (!(await verifyPerm(h))) return toast("Izin tulis ditolak");
+    state.dirHandle = h;
+    const files = await readDirRec(h);
+    const id = "disk_" + h.name.replace(/[^a-zA-Z0-9_-]/g, "_");
+    const oldMsgs = state.projects[id]?.messages || [];
+    state.projects[id] = { id, name: h.name, files, messages: oldMsgs };
+    state.currentProjId = id;
+    state.openTabs = Object.keys(files).slice(0, 3);
+    state.activeFile = state.openTabs[0] || null;
+    await saveAllState();
+    renderAll();
+    toast(`Folder HP '${h.name}' dibuka (${Object.keys(files).length} file)`);
+    if (state.cfg.url) await pushToColabWorkspace(true);
+  } catch (e) { if (e.name !== "AbortError") toast("Gagal: " + e.message); }
+}
+
+async function importFolderFallback(input) {
+  const list = Array.from(input.files || []); input.value = "";
+  if (!list.length) return;
+  const first = list[0].webkitRelativePath || list[0].name;
+  const name = first.includes("/") ? first.split("/")[0] : ("Proyek_" + Date.now());
+  const files = {};
+  for (const f of list) {
+    if (f.size > 1200 * 1024) continue;
+    const rel = f.webkitRelativePath ? f.webkitRelativePath.split("/").slice(1).join("/") : f.name;
+    if (!rel || /\.(so|o|a|apk|zip|png|jpg|gguf)$/i.test(rel)) continue;
+    files[rel] = { content: await f.text() };
   }
-  function downloadCurrentDiffFile() { if (activeDiffPath) downloadFileFromServer(activeDiffPath); }
+  const id = "proj_" + Date.now();
+  state.projects[id] = { id, name, files, messages: [] };
+  state.currentProjId = id; state.dirHandle = null;
+  state.openTabs = Object.keys(files).slice(0, 3);
+  state.activeFile = state.openTabs[0] || null;
+  await saveAllState(); renderAll();
+  toast(`Diimpor ${Object.keys(files).length} file`);
+  if (state.cfg.url) await pushToColabWorkspace(true);
+}
 
-  // ========================
-  // KIRIM PERINTAH & MEMORI
-  // ========================
-  async function dispatchAutonomousGoal() {
-    if (STATE.isDispatching) return;
-    const prompt = DOM.promptBox.value.trim();
-    if (!prompt) return;
-    if (!STATE.serverUrl) { openModal('cfgModal'); return; }
-
-    STATE.isDispatching = true;
-    DOM.sendBtn.disabled = true;
-    DOM.promptBox.value = '';
-    DOM.promptBox.style.height = 'auto';
-
-    STATE.historyCache.push({
-      role: 'user',
-      content: prompt,
-      time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+/* --- Sync Workspace HP <-> Colab NVMe --- */
+async function pushToColabWorkspace(silent = false) {
+  if (!state.cfg.url) return;
+  const payload = {};
+  for (const [k, v] of Object.entries(curProj().files)) payload[k] = v.content;
+  if (!Object.keys(payload).length) return;
+  try {
+    const r = await fetch(state.cfg.url + "/api/workspace/sync-up", {
+      method: "POST",
+      headers: authHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ project_name: curProj().name, files: payload })
     });
-    const cur = STATE.threads.find((t) => t.id === STATE.sessionId);
-    if (cur) cur.updatedAt = Date.now();
-    saveThreads();
-    syncChatDOM(STATE.historyCache, true);
+    const d = await r.json();
+    logTerm(`[SYNC -> COLAB] ${d.written} file dikirim ke workspace '${d.project}'`);
+    if (!silent) toast(`Tersinkron ke Colab (${d.written} file)`);
+  } catch (e) { if (!silent) toast("Gagal sync ke Colab"); }
+}
 
-    try {
-      const data = await fetchJsonSafe(`${STATE.serverUrl}/api/run_autonomous`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          session_id: STATE.sessionId,
-          prompt: prompt,
-          client_memory_backup: STATE.memoryBackup
-        })
-      }, 15000);
-
-      if (data.ok === false) throw new Error(data.error || 'Sesi sibuk');
-      STATE.serverStatus = 'RUNNING';
-      STATE.elapsedSec = 0;
-      if (data.job_id) {
-        STATE.activeJobId = data.job_id;
-        safeStorageSet('ag_active_job', data.job_id);
-      }
-      FILE_DIFF_CACHE.clear();
-      pollServer(true);
-    } catch (err) {
-      STATE.historyCache.pop();
-      saveThreads();
-      resetAndRenderChat(STATE.historyCache);
-      DOM.promptBox.value = prompt;
-      showToast('⚠️ Gagal mengirim: ' + describeFetchError(err), 3400);
-    } finally {
-      STATE.isDispatching = false;
-      DOM.sendBtn.disabled = false;
-    }
-  }
-
-  async function triggerManualCompact() {
-    if (!STATE.serverUrl) { openModal('cfgModal'); return; }
-    try {
-      showToast('🗜️ Memeriksa memori proyek...');
-      const data = await fetchJsonSafe(`${STATE.serverUrl}/api/compact_now`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ session_id: STATE.sessionId, prompt: '' })
-      }, 30000);
-      STATE.memoryBackup = data.memory || STATE.memoryBackup;
-      saveThreads();
-      $('memBody').textContent = STATE.memoryBackup || 'Belum ada ringkasan memori.';
-      openModal('memModal');
-    } catch (err) {
-      showToast('⚠️ Gagal memadatkan memori: ' + describeFetchError(err));
-    }
-  }
-
-  // ========================
-  // RENDER CHAT + SALIN DI SEMUA KOLOM
-  // ========================
-  function parseMarkdownSafe(text) {
-    if (typeof marked !== 'undefined' && marked.parse) {
-      return marked.parse(text || '', { gfm: true, breaks: true });
-    }
-    return `<div style="white-space:pre-wrap">${escHtml(text || '')}</div>`;
-  }
-
-  function enhanceCodeBlocks(container) {
-    container.querySelectorAll('pre').forEach((pre) => {
-      if (pre.parentElement && pre.parentElement.classList.contains('code-box')) return;
-      const codeEl = pre.querySelector('code');
-      const rawCode = codeEl ? codeEl.textContent : pre.textContent;
-      let lang = 'kode';
-      if (codeEl && codeEl.className) {
-        const m = codeEl.className.match(/language-([\w+-]+)/);
-        if (m) lang = m[1];
-      }
-      const box = document.createElement('div');
-      box.className = 'code-box';
-      const head = document.createElement('div');
-      head.className = 'code-head';
-      const lbl = document.createElement('span');
-      lbl.textContent = lang;
-      const copyBtn = document.createElement('button');
-      copyBtn.className = 'code-copy-btn';
-      copyBtn.type = 'button';
-      copyBtn.textContent = '📋 Salin';
-      copyBtn.onclick = () => copyText(rawCode, `Blok ${lang} disalin!`);
-      head.append(lbl, copyBtn);
-      pre.parentNode.insertBefore(box, pre);
-      box.append(head, pre);
+async function pullFromColabWorkspace() {
+  if (!state.cfg.url) return toast("Isi URL Colab dulu di ⚙️");
+  try {
+    const r = await fetch(`${state.cfg.url}/api/workspace/pull?project_name=${encodeURIComponent(curProj().name)}`, {
+      headers: authHeaders()
     });
-  }
-
-  function createMsgNode(m) {
-    const isUser = m.role === 'user';
-    const wrap = document.createElement('div');
-    wrap.className = `msg-wrap ${isUser ? 'user' : 'assistant'}`;
-    const bubble = document.createElement('div');
-    bubble.className = 'msg-bubble';
-
-    if (isUser) {
-      bubble.textContent = m.content || '';
-    } else {
-      const head = document.createElement('div');
-      head.className = 'asst-head';
-      head.innerHTML = `<span class="asst-avatar">⚡</span><span>Gemini 4 Neon High</span>`;
-      const body = document.createElement('div');
-      body.className = 'msg-body';
-      body.innerHTML = parseMarkdownSafe(m.content || '');
-      enhanceCodeBlocks(body);
-      bubble.append(head, body);
-
-      if (Array.isArray(m.file_summaries)) mergeServerSummaries(m.file_summaries);
-      if (Array.isArray(m.modified_files) && m.modified_files.length) {
-        const card = document.createElement('div');
-        card.className = 'changes-card';
-        card.dataset.files = m.modified_files.join('|');
-        card.innerHTML = `
-          <div class="changes-head">
-            <span>🛠️ File Diubah (${m.modified_files.length})</span>
-            <span style="font-size:10.5px;color:var(--muted);font-weight:500;">Tap Lihat Diff</span>
-          </div>
-          <div class="changes-list">${m.modified_files.map(buildChangeRowHtml).join('')}</div>
-        `;
-        bubble.appendChild(card);
-      }
+    const d = await r.json();
+    if (!d.ok) throw new Error("Gagal menarik workspace");
+    let count = 0;
+    for (const [p, content] of Object.entries(d.files || {})) {
+      curProj().files[p] = { content };
+      if (state.dirHandle && state.cfg.autoApply) await writeToRealDisk(p, content);
+      count++;
     }
+    await saveAllState(); renderAll();
+    logTerm(`[PULL <- COLAB] Menarik ${count} file dari workspace '${d.project}'`);
+    toast(`Berhasil tarik ${count} file dari Colab!`);
+  } catch (e) { toast("Gagal tarik: " + e.message); }
+}
 
-    const actions = document.createElement('div');
-    actions.className = 'msg-actions';
-    const copyBtn = document.createElement('button');
-    copyBtn.className = 'msg-act-btn';
-    copyBtn.type = 'button';
-    copyBtn.textContent = '📋 Salin';
-    copyBtn.onclick = () => copyText(m.content || '', isUser ? 'Pesanmu disalin!' : 'Jawaban disalin!');
-    const timeEl = document.createElement('span');
-    timeEl.className = 'msg-time';
-    timeEl.textContent = m.time || '';
-    actions.append(copyBtn, timeEl);
+async function uploadToColab(input) {
+  const f = input.files[0]; input.value = "";
+  if (!f || !state.cfg.url) return toast("Set URL Colab dulu");
+  const fd = new FormData(); fd.append("file", f);
+  try {
+    const r = await fetch(`${state.cfg.url}/api/upload?project_name=${encodeURIComponent(curProj().name)}`, {
+      method: "POST", headers: authHeaders(), body: fd
+    });
+    const d = await r.json();
+    logTerm(`[UPLOAD] ${d.filename} -> ${d.saved}${d.extracted ? " (ZIP diekstrak!)" : ""}`);
+    toast(d.extracted ? `ZIP diekstrak ke workspace Colab!` : `Terunggah: ${d.filename}`);
+    if (d.extracted) await pullFromColabWorkspace();
+  } catch (e) { toast("Gagal upload: " + e.message); }
+}
 
-    wrap.append(bubble, actions);
-    return wrap;
-  }
+async function syncToDrive5TB() {
+  if (!state.cfg.url) return toast("Colab belum terhubung");
+  try {
+    const r = await fetch(state.cfg.url + "/api/sync-drive", { method: "POST", headers: authHeaders() });
+    const d = await r.json();
+    logTerm(`☁️ Backup Drive 5 TB selesai: ${d.backup_path} & ${d.releases_path}`);
+    toast("Backup proyek & rilis ke Drive 5 TB selesai!");
+  } catch (e) { toast("Backup gagal: " + e.message); }
+}
 
-  let renderedCount = 0;
-  let renderedSigs = [];
-  let lastMsgFinger = '';
-  let isPlaceholderShown = false;
-
-  function isNearBottom() {
-    return (DOM.chatArea.scrollHeight - DOM.chatArea.scrollTop - DOM.chatArea.clientHeight) < 120;
-  }
-
-  function resetAndRenderChat(list) {
-    renderedCount = 0;
-    renderedSigs = [];
-    lastMsgFinger = '';
-    DOM.chatArea.innerHTML = '';
-    isPlaceholderShown = false;
-    syncChatDOM(list, true);
-  }
-
-  function syncChatDOM(list, forceScroll = false) {
-    if (!list || !list.length) {
-      if (!isPlaceholderShown) {
-        DOM.chatArea.innerHTML = `
-          <div class="welcome-card">
-            <div class="welcome-logo">⚡</div>
-            <div style="font-size:16px;font-weight:700;">Antigravity — Gemini 4 Neon High</div>
-            <div class="welcome-steps">
-              1. Scan <b>QR Colab</b> langsung lewat tombol <b>📷</b> di atas atau sidebar kiri (<b>☰</b>).<br/>
-              2. Buka <b>💻 Terminal Colab</b> dari sidebar kiri kapan saja untuk tempel &amp; jalankan perintah bash.<br/>
-              3. Semua <b>Story Chat</b> tersimpan rapi &amp; tugas tetap berjalan di <b>background Colab</b> walau APK ditutup.
-            </div>
-            <div class="quick-grid">
-              <button class="quick-btn" onclick="openQrScanner()">📷 Scan QR Colab</button>
-              <button class="quick-btn" onclick="openTerminalModal()">💻 Terminal Colab</button>
-              <button class="quick-btn" onclick="bindOrRestorePhoneFolder()">📱 Pilih Folder HP</button>
-              <button class="quick-btn" onclick="$('sessionFileInput').click()">🔑 Upload Sesi</button>
-            </div>
-          </div>
-        `;
-        isPlaceholderShown = true;
-        renderedCount = 0;
-        renderedSigs = [];
-        lastMsgFinger = '';
-      }
-      return;
+async function downloadOrSaveArtifact(art) {
+  if (!state.cfg.url) return;
+  try {
+    const r = await fetch(state.cfg.url + art.download_path, { headers: authHeaders() });
+    const blob = await r.blob();
+    if (state.dirHandle && state.cfg.autoApply) {
+      const ok = await writeToRealDisk(`release/${art.release_folder}/${art.filename}`, new Uint8Array(await blob.arrayBuffer()));
+      if (ok) { toast(`Tersimpan di folder HP: release/${art.release_folder}/${art.filename}`); return; }
     }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = art.filename; a.click();
+    toast(`Mengunduh ${art.filename}`);
+  } catch (e) { toast("Gagal unduh: " + e.message); }
+}
 
-    const sigs = list.map((m) =>
-      `${m.role}:${(m.content || '').length}:${m.time || ''}:${(m.modified_files || []).length}`
-    );
-    const finger = sigs.join('|');
-    if (finger === lastMsgFinger) return;
+/* --- Telemetry --- */
+async function checkColabStatus() {
+  const dot = document.getElementById("statusDot");
+  const bar = document.getElementById("telemetryBar");
+  if (!state.cfg.url) { dot.className = "status-dot"; bar.textContent = "Isi URL Cloudflared di ⚙️"; return; }
+  try {
+    const r = await fetch(state.cfg.url + "/api/status", { headers: authHeaders() });
+    const d = await r.json();
+    dot.className = d.llm_ready ? "status-dot ready" : "status-dot warn";
+    const vram = `${(d.gpu.vram_used_mb/1024).toFixed(1)}/${(d.gpu.vram_total_mb/1024).toFixed(0)}GB`;
+    const cs = d.compact_stats || {};
+    const ctxK = Math.round((d.ctx_size || 65536) / 1024);
+    const usedK = ((cs.last_prompt_tokens || 0) / 1000).toFixed(1);
+    bar.textContent = `${d.llm_ready ? "READY" : "LOADING"} • T4 ${vram} • Ctx ${usedK}/${ctxK}K • Compact ${cs.count || 0}x`;
+  } catch (e) {
+    dot.className = "status-dot"; bar.textContent = "Colab Offline / Tunnel putus";
+  }
+}
 
-    const shouldScroll = forceScroll || isNearBottom();
-    const prefixMatches = !isPlaceholderShown &&
-      list.length >= renderedCount &&
-      renderedSigs.every((s, idx) => sigs[idx] === s);
+/* --- Autonomous Agent Runner (SSE Timeline + Auto-Timpa) --- */
+function handleSendOrStop() {
+  if (state.isRunning && state.abortCtrl) { state.abortCtrl.abort(); return; }
+  sendAgentPrompt();
+}
 
-    if (!prefixMatches) {
-      DOM.chatArea.innerHTML = '';
-      renderedCount = 0;
-      isPlaceholderShown = false;
-    }
+async function sendAgentPrompt() {
+  const inp = document.getElementById("promptInput");
+  const text = inp.value.trim();
+  if (!text) return;
+  if (!state.cfg.url) { openSettings(); return toast("Masukkan URL Cloudflared Colab dulu"); }
 
-    const frag = document.createDocumentFragment();
-    for (let i = renderedCount; i < list.length; i++) frag.appendChild(createMsgNode(list[i]));
-    DOM.chatArea.appendChild(frag);
-    renderedCount = list.length;
-    renderedSigs = sigs;
-    lastMsgFinger = finger;
-
-    if (shouldScroll) DOM.chatArea.scrollTop = DOM.chatArea.scrollHeight;
+  if (state.activeFile && curProj().files[state.activeFile]) {
+    curProj().files[state.activeFile].content = document.getElementById("codeEditor").value;
   }
 
-  // ========================
-  // POLLING & AUTO-RESUME BACKGROUND
-  // ========================
-  let lastStepsSig = '';
-  let resumedNotified = false;
+  inp.value = ""; autoGrow(inp);
+  const proj = curProj();
+  proj.messages.push({ role: "user", content: text });
+  const aMsg = { role: "assistant", steps: [], artifacts: [], content: "" };
+  proj.messages.push(aMsg);
+  await saveAllState(); renderChat();
 
-  function scheduleNextPoll() {
-    clearTimeout(STATE.pollTimer);
-    if (document.hidden) return;
-    const delay = STATE.serverStatus === 'RUNNING' ? 1500 : 4000;
-    STATE.pollTimer = setTimeout(() => pollServer(false), delay);
-  }
+  // Sinkronkan file lokal ke Colab workspace sebelum agent jalan (jika ada file lokal)
+  if (Object.keys(proj.files).length > 0) await pushToColabWorkspace(true);
 
-  async function pollServer(immediate = false) {
-    if (immediate) {
-      clearTimeout(STATE.pollTimer);
-      if (STATE.pollAbort) { try { STATE.pollAbort.abort(); } catch (_) {} STATE.pollAbort = null; }
-      STATE.isPolling = false;
-    }
+  const history = proj.messages.slice(0, -1)
+    .filter(m => m.role === "user" || m.role === "assistant")
+    .map(m => ({ role: m.role, content: m.content }));
 
-    if (!STATE.serverUrl) {
-      DOM.connDot.className = 'dot';
-      DOM.connTxt.textContent = 'Scan QR';
-      DOM.brainStatus.textContent = 'Tap 📷 atau ⚙️ untuk sambung Colab';
-      DOM.brainStatus.className = 'title-sub warn';
-      return;
-    }
-    if (STATE.isPolling) { scheduleNextPoll(); return; }
+  state.isRunning = true;
+  state.abortCtrl = new AbortController();
+  const btn = document.getElementById("sendBtn");
+  btn.textContent = "Stop"; btn.className = "btn danger";
 
-    const ctrl = new AbortController();
-    STATE.pollAbort = ctrl;
-    STATE.isPolling = true;
-    const polledSid = STATE.sessionId;
+  try {
+    const resp = await fetch(state.cfg.url + "/api/agent/run", {
+      method: "POST",
+      headers: authHeaders({ "Content-Type": "application/json" }),
+      signal: state.abortCtrl.signal,
+      body: JSON.stringify({
+        project_name: proj.name,
+        messages: history,
+        temperature: state.cfg.temp,
+        max_steps: state.cfg.maxSteps,
+        extra_instructions: state.cfg.extra
+      })
+    });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}: ${await resp.text()}`);
 
-    try {
-      const data = await fetchJsonSafe(
-        `${STATE.serverUrl}/api/poll?session_id=${encodeURIComponent(polledSid)}`,
-        {}, 10000, ctrl
-      );
-      if (polledSid !== STATE.sessionId) return;
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = "";
 
-      STATE.lastErrorText = '';
-      const prevStatus = STATE.serverStatus;
-      STATE.serverStatus = data.status || 'IDLE';
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      const chunks = buf.split("\n\n");
+      buf = chunks.pop() || "";
 
-      if (STATE.serverStatus === 'RUNNING') {
-        DOM.connDot.className = 'dot busy';
-        DOM.connTxt.textContent = 'BG Aktif';
-        if (typeof data.elapsed_sec === 'number') {
-          STATE.elapsedSec = data.elapsed_sec;
-          DOM.trackerTimer.textContent = fmtSec(STATE.elapsedSec);
-        }
-        if (data.job_id) {
-          STATE.activeJobId = data.job_id;
-          safeStorageSet('ag_active_job', data.job_id);
-        }
-        if (!resumedNotified && prevStatus !== 'RUNNING' && data.elapsed_sec > 3) {
-          resumedNotified = true;
-          showToast('🔄 Menyambung ke tugas background yang berjalan!');
-        }
-      } else {
-        resumedNotified = false;
-        DOM.connDot.className = 'dot online';
-        DOM.connTxt.textContent = 'Online';
-        if (STATE.activeJobId && data.last_completed_job_id === STATE.activeJobId) {
-          STATE.activeJobId = '';
-          safeStorageSet('ag_active_job', '');
-          if (prevStatus !== 'RUNNING') showToast('✅ Tugas background selesai!');
+      for (const ch of chunks) {
+        const line = ch.split("\n").find(l => l.startsWith("data:"));
+        if (!line) continue;
+        let ev;
+        try { ev = JSON.parse(line.slice(5).trim()); } catch (e) { continue; }
+
+        if (ev.type === "step") {
+          aMsg.steps.push({ type: "step", kind: ev.kind, text: ev.text, exit_code: ev.exit_code || 0 });
+          logTerm(`[AGENT] ${ev.text}`);
+          renderChat();
+        } else if (ev.type === "note") {
+          aMsg.steps.push({ type: "note", content: ev.content });
+          renderChat();
+        } else if (ev.type === "file_sync") {
+          const prev = proj.files[ev.path]?.content ?? null;
+          state.undoStack.push({ path: ev.path, prevContent: prev });
+          proj.files[ev.path] = { content: ev.content };
+          if (state.dirHandle && state.cfg.autoApply) await writeToRealDisk(ev.path, ev.content);
+          renderFileTree();
+          if (state.activeFile === ev.path) document.getElementById("codeEditor").value = ev.content;
+        } else if (ev.type === "artifact") {
+          aMsg.artifacts.push(ev);
+          if (state.dirHandle && state.cfg.autoApply) downloadOrSaveArtifact(ev);
+          renderChat();
+        } else if (ev.type === "final") {
+          aMsg.content = ev.content;
+          renderChat();
+        } else if (ev.type === "error") {
+          proj.messages.push({ role: "error", content: ev.text });
+          renderChat();
         }
       }
+    }
+  } catch (err) {
+    if (err.name === "AbortError") aMsg.content += "\n\n[Dihentikan oleh pengguna]";
+    else proj.messages.push({ role: "error", content: "Koneksi Agent gagal:\n" + err.message });
+  } finally {
+    state.isRunning = false; state.abortCtrl = null;
+    btn.textContent = "Jalankan"; btn.className = "btn primary";
+    await saveAllState(); renderChat(); checkColabStatus();
+  }
+}
 
-      if (data.has_session_file) {
-        DOM.brainStatus.textContent = data.verified_brain || 'Gemini 4 Neon High Siap';
-        DOM.brainStatus.className = 'title-sub ok';
-        DOM.sessionAlert.classList.remove('show');
-        DOM.menuSessBtn.classList.add('active');
-        DOM.menuSessDesc.textContent = 'Terpasang di Colab ✓ (tap untuk mengganti)';
-      } else {
-        DOM.brainStatus.textContent = 'Upload gemini_session.json dulu';
-        DOM.brainStatus.className = 'title-sub warn';
-        DOM.sessionAlert.classList.add('show');
-        DOM.menuSessBtn.classList.remove('active');
-        DOM.menuSessDesc.textContent = 'Belum terpasang — wajib upload agar Gemini aktif.';
-      }
+/* --- Markdown & Timeline Renderer --- */
+function renderMarkdown(text) {
+  if (!text) return "";
+  const parts = text.split(/(```[\s\S]*?```)/g);
+  return parts.map(part => {
+    if (part.startsWith("```") && part.endsWith("```")) {
+      const nl = part.indexOf("\n");
+      const lang = nl > 3 ? part.slice(3, nl).trim() : "text";
+      const code = nl > -1 ? part.slice(nl + 1, -3) : part.slice(3, -3);
+      const id = "cb_" + Math.random().toString(36).slice(2, 9);
+      return `<div class="code-hdr"><span>${esc(lang)}</span><button class="btn xs" onclick="copyText(document.getElementById('${id}').textContent)">📋 Salin</button></div><pre><code id="${id}">${esc(code)}</code></pre>`;
+    }
+    let h = esc(part)
+      .replace(/^### (.*)$/gm, "<h3>$1</h3>")
+      .replace(/^## (.*)$/gm, "<h2>$1</h2>")
+      .replace(/^---$/gm, "<hr>")
+      .replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>')
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<span style="color:var(--cyan);text-decoration:underline;">$1</span>')
+      .replace(/\n/g, "<br>");
+    return `<p>${h}</p>`;
+  }).join("");
+}
 
-      if (data.compacted_memory && data.compacted_memory !== STATE.memoryBackup) {
-        STATE.memoryBackup = data.compacted_memory;
-        saveThreads();
-      }
-      if (Array.isArray(data.file_summaries) && data.file_summaries.length) {
-        mergeServerSummaries(data.file_summaries);
-      }
+function renderChat() {
+  const box = document.getElementById("chatStream");
+  const msgs = curProj()?.messages || [];
+  box.innerHTML = "";
 
-      if (STATE.serverStatus === 'RUNNING') {
-        DOM.loopTracker.classList.add('show');
-        const steps = data.live_steps || [];
-        STATE.lastLiveSteps = steps;
-        if (steps.length) {
-          const lastStep = steps[steps.length - 1];
-          const stepsSig = `${steps.length}:${lastStep.time}:${lastStep.title}`;
-          if (stepsSig !== lastStepsSig) {
-            lastStepsSig = stepsSig;
-            DOM.trackerSummary.textContent = lastStep.title;
-            DOM.trackerBody.innerHTML = steps.map((s) =>
-              `<div class="step-row"><span>[${escHtml(s.time)}] <b>${escHtml(s.title)}</b></span>${s.detail ? `<div class="step-detail">${escHtml(s.detail)}</div>` : ''}</div>`
-            ).join('');
-            DOM.trackerBody.scrollTop = DOM.trackerBody.scrollHeight;
-          }
+  if (!msgs.length) {
+    box.innerHTML = `<div style="margin:auto;text-align:center;max-width:340px;color:var(--muted);font-size:13px;line-height:1.6;">
+      <div style="font-size:28px;margin-bottom:6px;">🚀</div>
+      <strong style="color:var(--text);">Autonomous Coding Agent Siap</strong><br>
+      Bisa membaca rentang baris kode, patch bedah file besar, build Android NDK 32/64-bit, audit ELF verbatim, Git commit, hingga browsing & web search.
+    </div>`;
+    return;
+  }
+
+  msgs.forEach((m, idx) => {
+    const b = document.createElement("div");
+    b.className = "bubble " + m.role;
+    const who = m.role === "user" ? "Kamu" : (m.role === "error" ? "Error" : "Antigravity Agent");
+    const fullCopy = (m.steps?.length ? m.steps.map(s => s.type === "note" ? s.content : s.text).join("\n") + "\n\n" : "") + (m.content || "");
+
+    b.innerHTML = `<div class="bubble-head"><span>${who}</span><button class="btn xs" data-cp="${idx}">📋 Salin</button></div>`;
+    b.querySelector(`[data-cp="${idx}"]`).onclick = () => copyText(fullCopy);
+
+    if (m.steps && m.steps.length) {
+      const tr = document.createElement("div");
+      tr.className = "trace-box";
+      m.steps.forEach(s => {
+        if (s.type === "note") {
+          const n = document.createElement("div");
+          n.className = "trace-note";
+          n.innerHTML = renderMarkdown(s.content);
+          tr.appendChild(n);
         } else {
-          DOM.trackerSummary.textContent = 'Tugas background aktif di Colab...';
+          const ln = document.createElement("div");
+          let cls = "trace-line";
+          if (s.exit_code && s.exit_code !== 0) cls += " err";
+          else if (s.kind === "edit_file") cls += " edit";
+          else if (s.kind === "write_file") cls += " create";
+          else if (s.kind === "web_search" || s.kind === "browse_url") cls += " web";
+          ln.className = cls;
+          ln.textContent = s.text;
+          tr.appendChild(ln);
         }
-      } else if (lastStepsSig !== '' || DOM.loopTracker.classList.contains('show')) {
-        lastStepsSig = '';
-        DOM.loopTracker.classList.remove('show');
-      }
-
-      if (Array.isArray(data.history) && (data.history.length >= STATE.historyCache.length || (STATE.serverStatus === 'IDLE' && data.history.length > 0))) {
-        const srvSig = data.history.map((m) => `${m.role}:${(m.content || '').length}:${m.time || ''}`).join('|');
-        const curSig = STATE.historyCache.map((m) => `${m.role}:${(m.content || '').length}:${m.time || ''}`).join('|');
-        if (srvSig !== curSig) {
-          STATE.historyCache = data.history;
-          const cur = STATE.threads.find((t) => t.id === STATE.sessionId);
-          if (cur) cur.updatedAt = Date.now();
-          saveThreads();
-          syncChatDOM(STATE.historyCache);
-        }
-      }
-
-      if (STATE.serverStatus === 'IDLE' && data.modified_files && data.modified_files.length) {
-        autoSyncModifiedFilesToPhone(data.modified_files, false, false, data.last_completed_job_id || '');
-      }
-    } catch (err) {
-      if (STATE.pollAbort !== ctrl) return;
-      STATE.serverStatus = 'IDLE';
-      STATE.lastErrorText = describeFetchError(err);
-      DOM.connDot.className = 'dot';
-      DOM.connTxt.textContent = 'Offline';
-      DOM.brainStatus.textContent = 'Gagal konek (tap untuk lihat error)';
-      DOM.brainStatus.className = 'title-sub err';
-    } finally {
-      if (STATE.pollAbort === ctrl) {
-        STATE.pollAbort = null;
-        STATE.isPolling = false;
-        scheduleNextPoll();
-      }
+      });
+      b.appendChild(tr);
     }
+
+    if (m.content) {
+      const md = document.createElement("div");
+      md.className = "md-body";
+      md.innerHTML = renderMarkdown(m.content);
+      b.appendChild(md);
+    }
+
+    if (m.artifacts && m.artifacts.length) {
+      m.artifacts.forEach(art => {
+        const c = document.createElement("div");
+        c.className = "art-card";
+        c.innerHTML = `<div><div class="art-name">📦 ${esc(art.filename)}</div><div style="font-size:11px;color:var(--muted);">${art.size_bytes.toLocaleString("id-ID")} bytes • ${esc(art.release_folder)}</div></div><button class="btn xs ok">⬇️ Simpan ke HP</button>`;
+        c.querySelector("button").onclick = () => downloadOrSaveArtifact(art);
+        b.appendChild(c);
+      });
+    }
+    box.appendChild(b);
+  });
+  box.scrollTop = box.scrollHeight;
+}
+
+/* --- Project / Editor UI --- */
+function renderProjectSelector() {
+  const sel = document.getElementById("projectSelect");
+  sel.innerHTML = "";
+  for (const p of Object.values(state.projects)) {
+    const o = document.createElement("option");
+    o.value = p.id; o.textContent = p.name;
+    if (p.id === state.currentProjId) o.selected = true;
+    sel.appendChild(o);
   }
+  document.getElementById("projTitle").textContent = curProj()?.name || "wagu";
+}
+function createProject() {
+  const name = prompt("Nama proyek (samakan dengan folder di Drive/projects jika sudah ada):", "wagu");
+  if (!name?.trim()) return;
+  const id = "proj_" + Date.now();
+  state.projects[id] = { id, name: name.trim(), files: {}, messages: [] };
+  state.currentProjId = id; state.dirHandle = null; state.openTabs = []; state.activeFile = null;
+  saveAllState(); renderAll();
+}
+function switchProject(id) {
+  state.currentProjId = id; state.dirHandle = null;
+  state.openTabs = Object.keys(curProj().files).slice(0, 3);
+  state.activeFile = state.openTabs[0] || null;
+  saveAllState(); renderAll();
+}
+function deleteCurrentProject() {
+  if (Object.keys(state.projects).length <= 1) return toast("Minimal 1 proyek");
+  if (!confirm("Hapus proyek dari daftar?")) return;
+  delete state.projects[state.currentProjId];
+  state.currentProjId = Object.keys(state.projects)[0];
+  saveAllState(); renderAll();
+}
+function createNewFile() {
+  const p = prompt("Path file baru:", "src/main.cpp");
+  if (!p?.trim()) return;
+  curProj().files[p.trim()] = { content: "" };
+  openFileInEditor(p.trim()); saveAllState(); renderFileTree(); switchPane("editor");
+}
+function renderFileTree() {
+  const box = document.getElementById("fileTree");
+  const files = curProj()?.files || {};
+  const keys = Object.keys(files).sort();
+  document.getElementById("navFileCount").textContent = keys.length;
+  box.innerHTML = keys.length ? "" : `<div style="text-align:center;color:var(--muted);padding:24px;font-size:12.5px;">Kosong. Ketuk <b>Buka Folder HP</b> atau <b>Tarik dari Colab</b>.</div>`;
+  for (const path of keys) {
+    const r = document.createElement("div");
+    r.className = "file-row" + (state.activeFile === path ? " open" : "");
+    r.innerHTML = `<div class="file-left"><span class="file-path">${esc(path)}</span></div><button class="btn xs danger">✕</button>`;
+    r.querySelector(".file-left").onclick = () => { openFileInEditor(path); switchPane("editor"); };
+    r.querySelector("button").onclick = () => { if (confirm("Hapus " + path + "?")) { delete files[path]; saveAllState(); renderAll(); } };
+    box.appendChild(r);
+  }
+}
+function openFileInEditor(path) {
+  if (state.activeFile && curProj().files[state.activeFile]) curProj().files[state.activeFile].content = document.getElementById("codeEditor").value;
+  if (!state.openTabs.includes(path)) state.openTabs.push(path);
+  state.activeFile = path; renderFileTree(); renderEditor();
+}
+function renderEditor() {
+  const tabs = document.getElementById("editorTabs"), ed = document.getElementById("codeEditor"), lbl = document.getElementById("edPathLabel");
+  const files = curProj()?.files || {};
+  state.openTabs = state.openTabs.filter(t => files[t]);
+  if (state.activeFile && !files[state.activeFile]) state.activeFile = state.openTabs[0] || null;
+  tabs.innerHTML = "";
+  for (const t of state.openTabs) {
+    const d = document.createElement("div");
+    d.className = "ed-tab" + (t === state.activeFile ? " active" : "");
+    d.innerHTML = `<span>${esc(t.split("/").pop())}</span><span style="opacity:.6;">✕</span>`;
+    d.firstChild.onclick = () => openFileInEditor(t);
+    d.lastChild.onclick = (e) => { e.stopPropagation(); state.openTabs = state.openTabs.filter(x => x !== t); if (state.activeFile === t) state.activeFile = state.openTabs[0] || null; renderEditor(); };
+    tabs.appendChild(d);
+  }
+  if (state.activeFile && files[state.activeFile]) { lbl.textContent = state.activeFile; ed.value = files[state.activeFile].content; ed.disabled = false; }
+  else { lbl.textContent = "Pilih file di tab File"; ed.value = ""; ed.disabled = true; }
+}
+async function saveEditorNow() {
+  if (!state.activeFile) return;
+  const val = document.getElementById("codeEditor").value;
+  curProj().files[state.activeFile].content = val;
+  if (state.dirHandle) await writeToRealDisk(state.activeFile, val);
+  await saveAllState();
+  if (state.cfg.url) await pushToColabWorkspace(true);
+  toast("Disimpan & disinkronkan!");
+}
+async function undoLastOverwrite() {
+  const u = state.undoStack.pop();
+  if (!u) return toast("Tidak ada riwayat Undo");
+  if (u.prevContent === null) delete curProj().files[u.path];
+  else {
+    curProj().files[u.path] = { content: u.prevContent };
+    if (state.dirHandle) await writeToRealDisk(u.path, u.prevContent);
+  }
+  await saveAllState(); renderAll(); toast("Undo selesai: " + u.path);
+}
+function newChatSession() {
+  if (!confirm("Reset chat proyek ini?")) return;
+  curProj().messages = []; saveAllState(); renderChat();
+}
+function exportProjectZip() {
+  const entries = Object.entries(curProj().files);
+  if (!entries.length) return toast("Proyek kosong");
+  const enc = new TextEncoder(), lp = [], cp = []; let off = 0;
+  const crc32 = (b) => { let c = 0xFFFFFFFF; for (let i=0;i<b.length;i++){ c ^= b[i]; for (let k=0;k<8;k++) c = (c>>>1)^(0xEDB88320&-(c&1)); } return (c^0xFFFFFFFF)>>>0; };
+  for (const [name, f] of entries) {
+    const nb = enc.encode(name), db = enc.encode(f.content), crc = crc32(db);
+    const lh = new Uint8Array(30 + nb.length), lv = new DataView(lh.buffer);
+    lv.setUint32(0,0x04034b50,true); lv.setUint16(4,20,true); lv.setUint32(14,crc,true); lv.setUint32(18,db.length,true); lv.setUint32(22,db.length,true); lv.setUint16(26,nb.length,true);
+    lh.set(nb,30); lp.push(lh,db);
+    const ch = new Uint8Array(46 + nb.length), cv = new DataView(ch.buffer);
+    cv.setUint32(0,0x02014b50,true); cv.setUint16(4,20,true); cv.setUint16(6,20,true); cv.setUint32(16,crc,true); cv.setUint32(20,db.length,true); cv.setUint32(24,db.length,true); cv.setUint16(28,nb.length,true); cv.setUint32(42,off,true);
+    ch.set(nb,46); cp.push(ch); off += lh.length + db.length;
+  }
+  const cdSz = cp.reduce((a,b)=>a+b.length,0), eocd = new Uint8Array(22), ev = new DataView(eocd.buffer);
+  ev.setUint32(0,0x06054b50,true); ev.setUint16(8,entries.length,true); ev.setUint16(10,entries.length,true); ev.setUint32(12,cdSz,true); ev.setUint32(16,off,true);
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([...lp,...cp,eocd],{type:"application/zip"})); a.download = curProj().name + ".zip"; a.click();
+}
+function openSettings() {
+  document.getElementById("cfgUrl").value = state.cfg.url;
+  document.getElementById("cfgToken").value = state.cfg.token;
+  document.getElementById("cfgSteps").value = state.cfg.maxSteps;
+  document.getElementById("cfgTemp").value = state.cfg.temp;
+  document.getElementById("cfgExtra").value = state.cfg.extra;
+  document.getElementById("settingsModal").classList.add("open");
+}
+function closeSettings() { document.getElementById("settingsModal").classList.remove("open"); }
+async function saveSettings() {
+  state.cfg.url = document.getElementById("cfgUrl").value.trim().replace(/\/+$/, "");
+  state.cfg.token = document.getElementById("cfgToken").value.trim();
+  state.cfg.maxSteps = parseInt(document.getElementById("cfgSteps").value) || 35;
+  state.cfg.temp = parseFloat(document.getElementById("cfgTemp").value) || 0.2;
+  state.cfg.extra = document.getElementById("cfgExtra").value.trim();
+  await saveAllState(); closeSettings(); toast("Pengaturan disimpan"); checkColabStatus();
+}
+function renderAll() {
+  renderProjectSelector(); renderFileTree(); renderEditor(); renderChat();
+  const pill = document.getElementById("diskModePill");
+  if (state.dirHandle) { pill.className = "pill live"; pill.textContent = `🔓 Folder HP: ${state.dirHandle.name} (Auto-Timpa)`; }
+  else { pill.className = "pill"; pill.textContent = "💾 Storage Lokal / Workspace Colab"; }
+}
+function autoGrow(el) { el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight, 140) + "px"; }
+const pEl = document.getElementById("promptInput");
+pEl.addEventListener("input", () => autoGrow(pEl));
+pEl.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); sendAgentPrompt(); } });
 
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) clearTimeout(STATE.pollTimer);
-    else {
-      syncViewportHeight();
-      if (STATE.wakeWanted) acquireWakeLock(true);
-      pollServer(true);
-    }
-  });
-
-  window.addEventListener('DOMContentLoaded', async () => {
-    syncViewportHeight();
-    applyApkSafePad();
-    updateHeaderTitle();
-    renderStoryList();
-    syncChatDOM(STATE.historyCache, true);
-    if (STATE.wakeWanted) acquireWakeLock(true);
-
-    const savedDir = await IDB_STORE.loadDir();
-    if (savedDir) {
-      STATE.phoneDirHandle = savedDir;
-      STATE.phoneDirName = savedDir.name || 'Folder HP';
-      const granted = await ensureDirWritePermission(savedDir, false);
-      updateFolderBadge(granted);
-    }
-
-    pollServer(true);
-    syncServerSessionList();
-  });
+(async () => {
+  const c = await dbGet("cfg"); if (c) Object.assign(state.cfg, c);
+  const ps = await dbGet("projects");
+  if (ps && Object.keys(ps).length) { state.projects = ps; state.currentProjId = (await dbGet("currentProjId")) || Object.keys(ps)[0]; }
+  else {
+    const id = "proj_wagu";
+    state.projects[id] = { id, name: "wagu", files: {}, messages: [] };
+    state.currentProjId = id; await saveAllState();
+  }
+  document.getElementById("autoApplyBtn").classList.toggle("active-toggle", state.cfg.autoApply);
+  renderAll();
+  if (state.cfg.url) checkColabStatus();
+  setInterval(() => { if (state.cfg.url && !state.isRunning) checkColabStatus(); }, 20000);
+})();
 </script>
 </body>
 </html>
